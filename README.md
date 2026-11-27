@@ -19,7 +19,6 @@ A userscript + userstyle combo that replaces YouTube's default UI with a clean, 
 - `prefers-reduced-motion` respected; visible focus rings everywhere
 - No shorts, ads, community posts, or promoted content
 - Anti-backoff hooks (prevents YouTube's fake buffering when using adblockers)
-- Background playback (video keeps playing when switching tabs/apps)
 
 ### Desktop
 - Sidebar with SVG icons (Home, Search, Subs, History, Settings)
@@ -29,6 +28,8 @@ A userscript + userstyle combo that replaces YouTube's default UI with a clean, 
 - Configurable keybindings and panel width; prewarming can be turned off
 - Responsive: 3 columns → 4 above 1600px → 1 below 700px
 - Full-width theater mode player
+- End cards, the paused "More videos" strip and the end-of-video tile wall are hidden, so no hidden link can start another video
+- Closed panels are inert: hidden recommendations can never be clicked, at any window size
 
 ### Mobile
 - Bottom bar with 5 buttons (Home, Search, Back, Subs, History)
@@ -37,6 +38,7 @@ A userscript + userstyle combo that replaces YouTube's default UI with a clean, 
 - Details/Related panels open fullscreen via body classes
 - Comments use YouTube's native engagement panel (loads properly)
 - Video keeps playing while reading comments
+- Background playback (video keeps playing when switching tabs/apps)
 - Search overlay with live autocomplete
 
 ---
@@ -150,7 +152,7 @@ Toggle it off under Settings → Preload panels.
 ```bash
 python3 tools/sync-css.py       # after any CSS edit — keeps .js copy in sync
 python3 tools/verify-design.py  # contrast, tokens, state pairing
-node tools/test-prewarm.js      # prewarm state machine
+node tools/test-prewarm.js      # prewarm state machine and inert guarantees
 node --check desktop/youtube-mindful.user.js
 ```
 

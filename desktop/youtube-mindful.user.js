@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         YouTube Mindful v9
 // @namespace    youtube-mindful
-// @version      9.0.0
+// @version      9.1.0
 // @description  Mindful YouTube — calm design system, sidebar nav, prewarmed panels.
 // @author       YouTube Mindful contributors
 // @match        https://www.youtube.com/*
 // @grant        GM_xmlhttpRequest
 // @connect      suggestqueries-clients6.youtube.com
-// @connect      *
+// @noframes
 // @run-at       document-start
 // ==/UserScript==
 
@@ -482,7 +482,15 @@ body.mindful-panel-recs ytd-watch-flexy ytd-watch-next-secondary-results-rendere
     position: static !important; width: 100% !important; max-width: 100% !important;
     height: auto !important; left: auto !important;
     overflow: visible !important; clip: auto !important; clip-path: none !important;
-    opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+    opacity: 1 !important; visibility: visible !important;
+}
+/* Only the OPEN drawer takes pointer events. Warm must stay inert: a transparent
+   but clickable recs list would play videos the user cannot see. */
+body.mindful-panel-recs ytd-watch-flexy #secondary-inner,
+body.mindful-panel-recs ytd-watch-flexy #secondary #related,
+body.mindful-panel-recs.mindful-recs-inline ytd-watch-flexy #primary #related,
+body.mindful-panel-recs ytd-watch-flexy ytd-watch-next-secondary-results-renderer {
+    pointer-events: auto !important;
 }
 
 /* Playlist panel (up next / Mix). YouTube themes it light through inline
@@ -567,6 +575,35 @@ body.mindful-warm-details:not(.mindful-panel-details) ytd-watch-flexy #above-the
     animation: none !important;
     border-left-color: transparent !important;
 }
+/* Belt and braces for the inert attribute: every descendant of a warm-only panel
+   ignores the pointer, even where YouTube sets pointer-events itself. */
+body.mindful-warm-comments:not(.mindful-panel-comments) ytd-watch-flexy ytd-comments#comments,
+body.mindful-warm-comments:not(.mindful-panel-comments) ytd-watch-flexy ytd-comments#comments *,
+body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #secondary,
+body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #secondary #related *,
+body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #primary #related,
+body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #primary #related *,
+body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy ytd-watch-next-secondary-results-renderer,
+body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy ytd-watch-next-secondary-results-renderer *,
+body.mindful-warm-details:not(.mindful-panel-details) ytd-watch-flexy #above-the-fold,
+body.mindful-warm-details:not(.mindful-panel-details) ytd-watch-flexy #above-the-fold * {
+    pointer-events: none !important;
+}
+/* ── LIVE CHAT HOST ──
+   ytd-live-chat-frame is a child of #secondary, which the cold and warm states
+   park offscreen, clip, fade to opacity 0 and push to z-index -1. A fixed child
+   cannot escape its parent's opacity, clip-path or stacking context, so opening
+   chat painted nothing (the player covered it). While chat is open the host
+   must be a transparent pass-through that sits in the panel layer; the
+   recommendations inside it stay hidden and unclickable via #related above. */
+/* Doubled class: must outrank the warm-only rule above, which has two class-level parts. */
+body.mindful-panel-chat.mindful-panel-chat ytd-watch-flexy #secondary,
+body.mindful-panel-chat.mindful-panel-chat ytd-watch-flexy #secondary-inner {
+    opacity: 1 !important; visibility: visible !important;
+    clip: auto !important; clip-path: none !important;
+    pointer-events: none !important;
+}
+body.mindful-panel-chat.mindful-panel-chat ytd-watch-flexy #secondary { z-index: var(--z-panel) !important; }
 /* Interaction while warm is blocked by the inert attribute, set in JS.
    Not CSS: visibility:hidden would suppress loading="lazy" images and
    defeat the whole point of prewarming. */
@@ -587,6 +624,17 @@ body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
 
 body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat iframe {
     width: 100% !important; height: 100% !important;
+}
+
+/* ── Player overlays that advertise other videos ──
+   End cards, the paused "More videos" strip and the end-of-video tile wall draw
+   links over the player. They are not part of the calm design, and YouTube can
+   leave them mounted but unpainted, where a stray click still opens a video.
+   The autoplay countdown (.ytp-autonav-endscreen-*) is kept so Cancel works. */
+.ytp-ce-element, .ytp-ce-covering-overlay, .ytp-cards-teaser, .ytp-pause-overlay,
+.ytp-pause-overlay-container, .ytp-endscreen-content, .ytp-videowall-still,
+.ytp-modern-videowall-still, .ytp-suggestion-set:not(.ytp-autonav-endscreen-upnext-container) {
+    display: none !important; pointer-events: none !important;
 }
 
 /* ── Panel internals ── */
@@ -1565,20 +1613,33 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         comments: ["ytd-watch-flexy ytd-comments#comments"],
     };
 
-    function getWarmRoot(name) {
-        return WARM_ROOTS[name]?.map(selector => document.querySelector(selector)).find(Boolean) || null;
+    function getWarmRoots(name) {
+        return (WARM_ROOTS[name] || []).flatMap(selector => [...document.querySelectorAll(selector)]);
     }
 
     function isWarm(name) { return !!state.warmed[name]; }
 
     // `inert` blocks focus and clicks without affecting rendering, so
     // lazy-loaded images inside still fetch. opacity:0 alone would leave
-    // links tabbable and comment boxes focusable.
+    // links tabbable and comment boxes focusable. Every root is marked, not
+    // the first match: below the two-column breakpoint YouTube moves #related
+    // out of #secondary, and inerting only #secondary left an invisible but
+    // clickable recommendations list over the page.
+    // The one exception is the host of the live chat frame while chat is open:
+    // inert there would make the chat panel unclickable.
     function setInert(name, on) {
-        const el = getWarmRoot(name);
-        if (!el) return;
-        if (on) el.setAttribute("inert", "");
-        else el.removeAttribute("inert");
+        const chat = state.panelOpen === "chat" ? document.querySelector("ytd-live-chat-frame#chat") : null;
+        getWarmRoots(name).forEach(el => el.toggleAttribute("inert", on && !(chat && el.contains(chat))));
+    }
+
+    // Re-assert inert on every warm-only panel. Layout changes (resize,
+    // minimize/restore, SPA re-render) can swap the nodes YouTube renders.
+    function syncInert() {
+        WARMABLE.forEach(name => {
+            const warmOnly = isWarm(name) && state.panelOpen !== name
+                && document.body.classList.contains(warmClasses[name]);
+            if (warmOnly) setInert(name, true);
+        });
     }
 
     function warmPanel(name) {
@@ -1621,6 +1682,7 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
     function syncRecsLayout() {
         const rel = document.querySelector("ytd-watch-flexy #related");
         document.body.classList.toggle("mindful-recs-inline", !!rel && !rel.closest("#secondary"));
+        syncInert();
     }
 
     // ── Panels — toggle body classes, CSS does the rest ──
@@ -1631,10 +1693,12 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         // the panel is already laid out when the open class lands.
         warmPanel(name);
         // Opening must lift inert, or the panel renders but ignores clicks.
+        // panelOpen must be set before syncRecsLayout, which re-asserts inert on every other warm panel.
+        state.panelOpen = name;
         if (warmClasses[name]) setInert(name, false);
         if (name === "recs") syncRecsLayout();
         document.body.classList.add(panelClasses[name]);
-        state.panelOpen = name;
+        if (name === "chat") WARMABLE.forEach(n => { if (isWarm(n)) setInert(n, true); });
         if (name === "details") { injectStats(); setTimeout(injectStats, 250); }
         if (name === "recs") setTimeout(() => window.dispatchEvent(new Event("resize")), 40);
         updateSidebar();
@@ -1652,6 +1716,7 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
             document.getElementById("mindful-description-inject")?.remove();
         }
         state.panelOpen = null;
+        if (name === "chat") syncInert();
         updateSidebar();
     }
 
@@ -2341,9 +2406,22 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
             if (sidebar) sidebar.style.display = document.fullscreenElement ? "none" : "";
         });
 
+        // The chat frame and live badge render after navigation finishes, and
+        // nothing else re-runs updateSidebar when prewarm is off, so the chat
+        // button would stay disabled on a live stream. Re-check on DOM changes,
+        // at most once per frame, and only touch the sidebar when the answer flips.
         let lastUrl = location.href;
+        let lastLive = isLive();
+        let liveCheckQueued = false;
         new MutationObserver(() => {
-            if (location.href !== lastUrl) { lastUrl = location.href; onNav(); }
+            if (location.href !== lastUrl) { lastUrl = location.href; onNav(); lastLive = isLive(); return; }
+            if (liveCheckQueued) return;
+            liveCheckQueued = true;
+            requestAnimationFrame(() => {
+                liveCheckQueued = false;
+                const live = isLive();
+                if (live !== lastLive) { lastLive = live; updateSidebar(); }
+            });
         }).observe(document.body, { childList:true, subtree:true });
 
         setTimeout(updateSidebar, 500);

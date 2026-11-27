@@ -39,6 +39,7 @@ function makeElement(tag) {
         getAttribute(k) { return k in attrs ? attrs[k] : null; },
         removeAttribute(k) { delete attrs[k]; },
         hasAttribute(k) { return k in attrs; },
+        toggleAttribute(k, on) { if (on) attrs[k] = ""; else delete attrs[k]; return !!on; },
         appendChild(c) { this.children.push(c); return c; },
         append(...c) { c.forEach(x => this.children.push(x)); },
         insertBefore(c) { this.children.unshift(c); return c; },
@@ -63,6 +64,7 @@ function setupDOM() {
     const roots = {
         "ytd-watch-flexy #above-the-fold": makeElement("div"),
         "ytd-watch-flexy #secondary": makeElement("div"),
+        "ytd-watch-flexy #related": makeElement("div"),
         "ytd-watch-flexy ytd-comments#comments": makeElement("div"),
         "ytm-slim-video-metadata-section-renderer": makeElement("div"),
         "ytm-item-section-renderer.scwnr-content[section-identifier=related-items]": makeElement("div"),
@@ -78,7 +80,7 @@ function setupDOM() {
         createTextNode: t => ({ nodeType: 3, textContent: t }),
         getElementById: () => null,
         querySelector: sel => registry.get(sel) || null,
-        querySelectorAll: () => [],
+        querySelectorAll: sel => registry.has(sel) ? [registry.get(sel)] : [],
         addEventListener() {}, removeEventListener() {},
         getElementsByTagName: () => [],
     };
@@ -151,6 +153,10 @@ console.log("DESKTOP prewarm state machine");
     const recs = win._roots["ytd-watch-flexy #secondary"];
     assert(comments.hasAttribute("inert"), "warm: comments root is inert (not focusable)");
     assert(recs.hasAttribute("inert"), "warm: recs root is inert");
+    // One-column layout: YouTube moves #related out of #secondary. Inerting only the
+    // first match left an invisible but clickable list over the page.
+    const related = win._roots["ytd-watch-flexy #related"];
+    assert(related.hasAttribute("inert"), "warm: #related is inert even when it lives outside #secondary");
 
     // Warm but not open -> invisible
     assert(!cls.contains("mindful-panel-comments"), "warm: comments not in open state");

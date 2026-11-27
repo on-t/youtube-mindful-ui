@@ -7,7 +7,7 @@
 // @match        https://m.youtube.com/*
 // @grant        GM_xmlhttpRequest
 // @connect      suggestqueries-clients6.youtube.com
-// @connect      *
+// @noframes
 // @run-at       document-start
 // ==/UserScript==
 
