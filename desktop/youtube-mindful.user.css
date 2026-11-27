@@ -1,0 +1,1383 @@
+/* ==UserStyle==
+@name         YouTube Mindful v9
+@namespace    youtube-mindful
+@version      9.0.0
+@description  Mindful YouTube — calm design system, sidebar nav, prewarmed side panels.
+@author       YouTube Mindful contributors
+@license      MIT
+==/UserStyle== */
+
+@-moz-document domain("youtube.com") {
+
+/* ══════════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+   Contrast verified against --bg (#121110):
+     --fg          15.0:1     --fg-muted     7.0:1
+     --fg-subtle    5.1:1     --accent       8.2:1
+   ══════════════════════════════════════════════════════════════════ */
+:root {
+    /* surfaces — 3 shades, no more */
+    --bg:         #121110;
+    --bg-sunken:  #0d0c0b;
+    --surface:    #1a1917;
+    --surface-2:  #232120;
+    --border:     #2a2724;
+
+    /* text */
+    --fg:         #eae5dc;
+    --fg-muted:   #a39d94;
+    --fg-subtle:  #8e8981;
+
+    /* accent + status */
+    --accent:     #b8a98f;
+    --success:    #8faa78;
+    --warning:    #c9b177;
+    --danger:     #c4796b;
+    --info:       #8ba3b8;
+
+    /* legacy aliases — keeps older rules working */
+    --bg-dark:    var(--bg-sunken);
+    --bg-float:   var(--surface);
+    --bg-hover:   var(--surface-2);
+    --bg-sel:     var(--surface-2);
+    --fg-dim:     var(--fg-muted);
+    --fg-dark:    var(--fg-subtle);
+    --accent-2:   var(--accent);
+    --green:      var(--success);
+    --yellow:     var(--warning);
+    --red:        var(--danger);
+    --cyan:       var(--info);
+    --magenta:    var(--accent);
+
+    /* radius */
+    --radius:     0.375rem;
+    --radius-sm:  0.25rem;
+    --radius-pill: 9999px;
+
+    /* type */
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "Fira Code", "SF Mono", Consolas, monospace;
+    /* Read mode only -- titles/headings there use a serif for a calmer,
+       editorial feel than the rest of the chrome-restyling system. */
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --fs-xs:   0.75rem;
+    --fs-sm:   0.8125rem;
+    --fs-base: 0.9375rem;
+    --fs-lg:   1.0625rem;
+
+    /* spacing — 0.25rem grid */
+    --sp-1: 0.25rem;  --sp-2: 0.5rem;  --sp-3: 0.75rem;
+    --sp-4: 1rem;     --sp-5: 1.25rem; --sp-6: 1.5rem;  --sp-8: 2rem;
+
+    /* motion */
+    --dur: 160ms;
+    --ease: cubic-bezier(0.2, 0, 0.2, 1);
+
+    /* layout */
+    --sidebar-w: 3rem;
+    --mindful-panel-w: 380px;
+
+    /* z-layers — no z-index wars */
+    --z-base: 0; --z-sticky: 10; --z-dropdown: 20;
+    --z-panel: 90000; --z-nav: 99999; --z-overlay: 100001; --z-modal: 100002;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root { --dur: 1ms; }
+    *, *::before, *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   GLOBAL
+   ══════════════════════════════════════════════════════════════════ */
+html, body, ytd-app, #content, ytd-browse, ytd-search,
+ytd-watch-flexy, ytd-page-manager, ytd-two-column-browse-results-renderer,
+ytd-rich-grid-renderer, #page-manager, tp-yt-app-drawer {
+    background-color: var(--bg) !important; color: var(--fg) !important;
+}
+body { font-family: var(--sans) !important; }
+html[dark] {
+    --yt-spec-base-background: var(--bg) !important;
+    --yt-spec-raised-background: var(--surface) !important;
+    --yt-spec-menu-background: var(--surface) !important;
+    --yt-spec-general-background-a: var(--bg) !important;
+    --yt-spec-general-background-b: var(--bg) !important;
+    --yt-spec-general-background-c: var(--bg) !important;
+    --yt-spec-brand-background-solid: var(--bg) !important;
+    --yt-spec-text-primary: var(--fg) !important;
+    --yt-spec-text-secondary: var(--fg-muted) !important;
+    --yt-spec-badge-chip-background: var(--surface-2) !important;
+    --yt-spec-10-percent-layer: var(--surface-2) !important;
+}
+
+/* ── RADIUS ── softened, not eliminated ── */
+*, *::after, *::before { border-radius: var(--radius-sm) !important; }
+ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer,
+tp-yt-paper-dialog, ytd-popup-container, ytd-menu-popup-renderer,
+ytd-thumbnail, ytd-thumbnail img, ytd-playlist-thumbnail {
+    border-radius: var(--radius) !important;
+}
+ytd-badge-supported-renderer, .badge, yt-chip-cloud-chip-renderer,
+#text.ytd-button-renderer, .ytp-time-display { border-radius: var(--radius-pill) !important; }
+.ytp-scrubber-button, .ytp-volume-slider-handle, .ytp-spinner-circle,
+#avatar, #avatar img, yt-img-shadow#avatar { border-radius: 50% !important; }
+#movie_player, .html5-video-container, video { border-radius: 0 !important; }
+
+/* ── ACCESSIBILITY — visible focus everywhere ── */
+:focus-visible {
+    outline: 2px solid var(--accent) !important;
+    outline-offset: 2px !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   NUKE MASTHEAD + YT SIDEBAR + CHIPS
+   ══════════════════════════════════════════════════════════════════ */
+#masthead-container, ytd-masthead, #masthead { display: none !important; }
+ytd-app { --ytd-masthead-height: 0px !important; margin-top: 0 !important; }
+#page-manager { margin-top: 0 !important; }
+tp-yt-app-drawer, #guide, #guide-button, ytd-mini-guide-renderer,
+#guide-inner-content, app-drawer, tp-yt-app-drawer[opened], #guide-wrapper {
+    display: none !important; width: 0 !important;
+}
+ytd-page-manager { margin-left: var(--sidebar-w) !important; }
+ytd-app[guide-persistent-and-visible] #page-manager.ytd-app { margin-left: var(--sidebar-w) !important; }
+ytd-feed-filter-chip-bar-renderer, #chips-wrapper,
+#header-bar ytd-feed-filter-chip-bar-renderer,
+ytd-browse yt-chip-cloud-renderer, ytd-search yt-chip-cloud-renderer,
+#header.ytd-rich-grid-renderer, ytd-rich-grid-renderer > #header,
+#immersive-header-container, ytd-browse[page-subtype="home"] #header,
+ytd-browse #header.ytd-browse, #frosted-glass { display: none !important; }
+ytd-browse[page-subtype="home"] *, ytd-search * {
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   HOME GRID — calm density: 2 cols tablet, 3 desktop, 4 wide, 1 phone
+   ══════════════════════════════════════════════════════════════════ */
+ytd-rich-grid-renderer {
+    --ytd-rich-grid-items-per-row: 2 !important;
+    --ytd-rich-grid-posts-per-row: 2 !important;
+    --ytd-rich-grid-slim-items-per-row: 2 !important;
+    max-width: 100% !important; width: 100% !important; padding: var(--sp-6) !important;
+}
+ytd-rich-grid-renderer #contents.ytd-rich-grid-renderer { padding: 0 !important; }
+ytd-rich-grid-row { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+ytd-rich-grid-row #contents.ytd-rich-grid-row {
+    display: flex !important; flex-wrap: wrap !important; gap: var(--sp-6) !important;
+}
+ytd-rich-item-renderer {
+    width: calc(50% - var(--sp-3)) !important; max-width: calc(50% - var(--sp-3)) !important;
+    min-width: 0 !important; margin: 0 !important; padding: 0 !important;
+    background: transparent !important;
+    transition: background var(--dur) var(--ease) !important;
+}
+
+/* Current Home renderer — YouTube migrated cards from rich-grid-media to ViewModel. */
+/* YouTube fixes the root at 10px, so Home recalibrates the 4px spacing scale locally. */
+ytd-browse[page-subtype="home"] {
+    --sp-1: 0.4rem;  --sp-2: 0.8rem;  --sp-3: 1.2rem;
+    --sp-4: 1.6rem;  --sp-5: 2rem;    --sp-6: 2.4rem;  --sp-8: 3.2rem;
+    --fs-xs: 1.2rem; --fs-sm: 1.3rem; --fs-base: 1.5rem;
+}
+ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
+    box-sizing: border-box !important;
+    max-width: 1440px !important; margin: 0 auto !important;
+}
+ytd-browse[page-subtype="home"] ytd-rich-grid-renderer > #contents.ytd-rich-grid-renderer {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: var(--sp-6) !important;
+    row-gap: var(--sp-8) !important;
+}
+ytd-browse[page-subtype="home"] ytd-rich-item-renderer {
+    width: 100% !important; max-width: none !important;
+}
+ytd-browse[page-subtype="home"] ytd-continuation-item-renderer {
+    grid-column: 1 / -1 !important;
+}
+ytd-rich-item-renderer:hover { background: var(--surface) !important; }
+
+/* Card text — sans for titles, mono for numbers */
+#video-title-link, #video-title {
+    font-family: var(--sans) !important;
+    font-size: var(--fs-base) !important; font-weight: 500 !important;
+    line-height: 1.4 !important; color: var(--fg) !important;
+    -webkit-line-clamp: 2 !important; max-height: 2.8em !important; overflow: hidden !important;
+}
+ytd-channel-name, #channel-name, .ytd-channel-name a, #text.ytd-channel-name {
+    font-family: var(--sans) !important; font-size: var(--fs-sm) !important;
+    font-weight: 400 !important; color: var(--fg-muted) !important;
+}
+#metadata-line, .ytd-video-meta-block, #metadata-line span {
+    font-family: var(--mono) !important; font-size: var(--fs-xs) !important;
+    color: var(--fg-subtle) !important;
+}
+ytd-rich-item-renderer #avatar-link,
+ytd-rich-item-renderer ytd-channel-thumbnail-with-link-renderer { display: none !important; }
+#details.ytd-rich-grid-media, #meta.ytd-rich-grid-media {
+    padding: var(--sp-3) var(--sp-2) var(--sp-2) !important; margin: 0 !important;
+}
+/* ViewModel metadata: keep title, channel, age, and duration; remove avatar/icon noise. */
+ytd-browse[page-subtype="home"] .ytLockupViewModelMetadata {
+    gap: var(--sp-3) !important;
+    padding: var(--sp-3) var(--sp-2) 0 !important;
+}
+ytd-browse[page-subtype="home"] yt-decorated-avatar-view-model {
+    display: none !important;
+}
+ytd-browse[page-subtype="home"] yt-lockup-metadata-view-model {
+    width: 100% !important; min-width: 0 !important;
+}
+ytd-browse[page-subtype="home"] .ytLockupMetadataViewModelTitle {
+    color: var(--fg) !important;
+    font-family: var(--sans) !important;
+    font-size: var(--fs-base) !important;
+    font-weight: 500 !important;
+    line-height: 1.4 !important;
+}
+ytd-browse[page-subtype="home"] .ytLockupMetadataViewModelMetadata {
+    margin-top: var(--sp-1) !important;
+}
+ytd-browse[page-subtype="home"] .ytContentMetadataViewModelMetadataText {
+    color: var(--fg-subtle) !important;
+    font-family: var(--mono) !important;
+    font-size: var(--fs-xs) !important;
+}
+ytd-browse[page-subtype="home"] .ytContentMetadataViewModelLeadingIcon,
+ytd-browse[page-subtype="home"] .ytContentMetadataViewModelLeadingIcon + .ytContentMetadataViewModelMetadataText,
+ytd-browse[page-subtype="home"] .ytContentMetadataViewModelLeadingIcon + .ytContentMetadataViewModelMetadataText + .ytContentMetadataViewModelDelimiter {
+    display: none !important;
+}
+.ytp-videowall-still-info-title, ytd-thumbnail-overlay-time-status-renderer span {
+    font-family: var(--mono) !important; font-size: var(--fs-xs) !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   HIDE SHORTS + JUNK
+   ══════════════════════════════════════════════════════════════════ */
+ytd-reel-shelf-renderer, [is-shorts],
+ytd-rich-shelf-renderer[is-shorts],
+ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+ytd-guide-entry-renderer:has(a[title="Shorts"]),
+ytd-search ytd-reel-shelf-renderer,
+ytd-search ytd-video-renderer:has([overlay-style="SHORTS"]),
+ytd-search ytd-video-renderer:has(a[href*="/shorts/"]),
+a[href*="/shorts/"],
+ytd-grid-video-renderer:has(a[href*="/shorts/"]),
+ytd-video-renderer:has(a[href*="/shorts/"]),
+ytd-compact-video-renderer:has(a[href*="/shorts/"]),
+yt-tab-shape[tab-title="Shorts"],
+ytd-post-renderer, ytd-backstage-post-thread-renderer,
+ytd-compact-video-renderer[is-shorts],
+ytd-movie-offering-module-renderer, ytd-compact-movie-renderer,
+ytd-merch-shelf-renderer, ytd-ticket-shelf-renderer { display: none !important; }
+/* NOTE: ytd-rich-section-renderer is NOT in the kill-list above — it also
+   wraps YouTube's empty-feed "search to get started" nudge for accounts
+   with no watch history, which is legitimate and restyled below. Shorts
+   shelves are fully covered by the specific selectors above. */
+
+/* ══════════════════════════════════════════════════════════════════
+   EMPTY-HOME GREETING — time-of-day heading above YouTube's own
+   empty-feed nudge. First thing shown on an empty home screen.
+   ══════════════════════════════════════════════════════════════════ */
+#mindful-greeting {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--fg);
+    margin: 0 0 0.75rem 0;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   EMPTY-FEED NUDGE — YouTube's own empty-history state, restyled to
+   match the dark theme instead of its default light card.
+   ══════════════════════════════════════════════════════════════════ */
+ytd-rich-section-renderer {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius) !important;
+    color: var(--fg) !important;
+}
+ytd-rich-section-renderer a, ytd-rich-section-renderer yt-formatted-string {
+    color: var(--fg-muted) !important;
+}
+   ══════════════════════════════════════════════════════════════════ */
+ytd-search #page-manager, ytd-search ytd-two-column-search-results-renderer,
+ytd-search ytd-section-list-renderer {
+    max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important;
+}
+ytd-search ytd-section-list-renderer #contents { max-width: 100% !important; padding: var(--sp-4) !important; }
+ytd-search ytd-item-section-renderer #contents {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(260px, 30vw, 340px), 1fr)) !important;
+    gap: var(--sp-6) !important; max-width: 100% !important; align-items: start !important;
+}
+ytd-search #secondary.ytd-two-column-search-results-renderer {
+    max-width: 24rem !important; padding: var(--sp-4) var(--sp-4) var(--sp-4) 0 !important;
+    background: transparent !important;
+}
+ytd-search ytd-video-renderer {
+    display: flex !important; flex-direction: column !important;
+    width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+    padding: 0 !important; margin: 0 !important; background: transparent !important;
+    overflow: hidden !important; border-radius: var(--radius) !important;
+    transition: background var(--dur) var(--ease) !important;
+}
+ytd-search ytd-video-renderer:hover { background: var(--surface) !important; }
+ytd-search ytd-video-renderer #dismissible { display: flex !important; flex-direction: column !important; width: 100% !important; }
+ytd-search ytd-video-renderer ytd-thumbnail { width: 100% !important; max-width: 100% !important; margin: 0 !important; }
+ytd-search ytd-video-renderer ytd-thumbnail img { width: 100% !important; height: auto !important; aspect-ratio: 16/9 !important; object-fit: cover !important; }
+ytd-search ytd-video-renderer .text-wrapper { display: flex !important; flex-direction: column !important; width: 100% !important; padding: var(--sp-3) var(--sp-2) !important; }
+ytd-search ytd-video-renderer #channel-thumbnail,
+ytd-search ytd-video-renderer #avatar-link { display: none !important; }
+ytd-search ytd-secondary-search-container-renderer ytd-promoted-sparkles-web-renderer,
+ytd-search ytd-secondary-search-container-renderer ytd-ad-slot-renderer,
+ytd-search ytd-secondary-search-container-renderer ytd-promoted-video-renderer,
+ytd-search ytd-secondary-search-container-renderer ytd-companion-slot-renderer { display: none !important; }
+ytd-search ytd-video-renderer #video-title, ytd-search ytd-video-renderer h3.title-and-badge {
+    font-family: var(--sans) !important; font-size: var(--fs-base) !important;
+    font-weight: 500 !important; color: var(--fg) !important;
+    -webkit-line-clamp: 2 !important; overflow: hidden !important; line-height: 1.4 !important;
+}
+ytd-search ytd-video-renderer ytd-channel-name {
+    font-family: var(--sans) !important; font-size: var(--fs-sm) !important; color: var(--fg-muted) !important;
+}
+ytd-search ytd-promoted-sparkles-web-renderer,
+ytd-search ytd-ad-slot-renderer, ytd-search ytd-promoted-video-renderer { display: none !important; }
+
+/* ══════════════════════════════════════════════════════════════════
+   WATCH PAGE
+   ══════════════════════════════════════════════════════════════════ */
+ytd-watch-flexy {
+    --ytd-watch-flexy-panel-max-width: 100% !important;
+    max-width: 100% !important; padding: 0 !important;
+}
+ytd-watch-flexy #columns.ytd-watch-flexy,
+ytd-watch-flexy #primary.ytd-watch-flexy,
+ytd-watch-flexy #primary-inner.ytd-watch-flexy {
+    max-width: 100% !important; width: 100% !important; padding: 0 !important;
+}
+ytd-watch-flexy #player-wide-container.ytd-watch-flexy,
+ytd-watch-flexy #player-theater-container.ytd-watch-flexy,
+ytd-watch-flexy #player-container-outer.ytd-watch-flexy {
+    height: 100vh !important; max-height: 100vh !important; max-width: 100% !important;
+}
+ytd-watch-flexy[full-bleed-player] #full-bleed-container.ytd-watch-flexy { max-height: 100vh !important; }
+#movie_player { max-height: 100vh !important; }
+
+/* ── COLD STATE — panels parked offscreen, not yet loaded ── */
+ytd-watch-flexy #below {
+    padding: 0 !important; margin: 0 !important; max-width: 100% !important;
+    height: 0 !important; overflow: hidden !important;
+}
+ytd-watch-flexy #above-the-fold, ytd-watch-flexy ytd-watch-metadata,
+ytd-watch-flexy #top-row, ytd-watch-flexy #bottom-row,
+ytd-watch-flexy #description, ytd-watch-flexy #description-inner,
+ytd-watch-flexy ytd-text-inline-expander, ytd-watch-flexy #snippet,
+ytd-watch-flexy #plain-snippet-text { display: none !important; }
+
+ytd-watch-flexy #comments, ytd-watch-flexy ytd-comments#comments {
+    position: fixed !important; left: -200vw !important;
+    visibility: hidden !important; pointer-events: none !important;
+}
+ytd-watch-flexy #secondary, ytd-watch-flexy #secondary-inner,
+ytd-watch-flexy #related,
+ytd-watch-flexy ytd-watch-next-secondary-results-renderer {
+    position: fixed !important; left: -200vw !important;
+    width: 0 !important; height: 0 !important; overflow: hidden !important;
+    visibility: hidden !important; pointer-events: none !important;
+    clip: rect(0,0,0,0) !important; clip-path: inset(50%) !important; opacity: 0 !important;
+}
+ytd-watch-flexy ytd-live-chat-frame#chat {
+    position: fixed !important; left: -200vw !important;
+    visibility: hidden !important; pointer-events: none !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   PANEL GEOMETRY — shared by WARM and OPEN states.
+   WARM = real layout + real size so YouTube's IntersectionObserver
+   fires and content fetches early. Invisible and inert.
+   OPEN = same geometry, made visible.
+   ══════════════════════════════════════════════════════════════════ */
+body.mindful-warm-comments ytd-watch-flexy #comments,
+body.mindful-warm-comments ytd-watch-flexy ytd-comments#comments,
+body.mindful-panel-comments ytd-watch-flexy #comments,
+body.mindful-panel-comments ytd-watch-flexy ytd-comments#comments,
+body.mindful-warm-recs ytd-watch-flexy #secondary,
+body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #primary #related,
+body.mindful-panel-recs ytd-watch-flexy #secondary,
+body.mindful-panel-recs.mindful-recs-inline ytd-watch-flexy #below,
+body.mindful-warm-details ytd-watch-flexy #above-the-fold,
+body.mindful-panel-details ytd-watch-flexy #above-the-fold,
+body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
+    box-sizing: border-box !important;
+    position: fixed !important;
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important;
+    width: var(--mindful-panel-w) !important;
+    height: 100vh !important; max-height: 100vh !important;
+    overflow-y: auto !important; overflow-x: hidden !important;
+    background: var(--surface) !important;
+    border-left: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    padding: var(--sp-5) !important;
+    z-index: var(--z-panel) !important;
+    visibility: visible !important; pointer-events: auto !important;
+    clip: auto !important; clip-path: none !important;
+    opacity: 1 !important; transform: none !important;
+}
+body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat { padding: 0 !important; }
+
+/* Details is hidden in the closed state, so warm/open must restore its box. */
+body.mindful-warm-details ytd-watch-flexy #above-the-fold,
+body.mindful-panel-details ytd-watch-flexy #above-the-fold {
+    display: block !important;
+}
+
+/* Recs inner containers need un-hiding in both states.
+   In the two-column layout #related is a CHILD of #secondary-inner, so it must
+   flow inside the single #secondary drawer, below the playlist panel. Giving it
+   its own position:fixed drawer there paints it over ytd-playlist-panel-renderer
+   and hides the playlist. In the one-column layout YouTube moves #related and
+   the playlist into #primary, where they share #below. JS marks that with
+   .mindful-recs-inline and #below becomes the one drawer, so they cannot overlap. */
+body.mindful-warm-recs ytd-watch-flexy #secondary-inner,
+body.mindful-panel-recs ytd-watch-flexy #secondary-inner,
+body.mindful-warm-recs ytd-watch-flexy #secondary #related,
+body.mindful-panel-recs ytd-watch-flexy #secondary #related,
+body.mindful-panel-recs.mindful-recs-inline ytd-watch-flexy #primary #related,
+body.mindful-warm-recs ytd-watch-flexy ytd-watch-next-secondary-results-renderer,
+body.mindful-panel-recs ytd-watch-flexy ytd-watch-next-secondary-results-renderer {
+    position: static !important; width: 100% !important; max-width: 100% !important;
+    height: auto !important; left: auto !important;
+    overflow: visible !important; clip: auto !important; clip-path: none !important;
+    opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+}
+
+/* Playlist panel (up next / Mix). YouTube themes it light through inline
+   --yt-lightsource-* variables, so it needs its own calm theme. */
+ytd-watch-flexy ytd-playlist-panel-renderer {
+    --yt-lightsource-section2-color: var(--surface) !important;
+    --yt-lightsource-section4-color: var(--surface-2) !important;
+    --yt-lightsource-primary-title-color: var(--fg) !important;
+    --yt-lightsource-secondary-title-color: var(--fg-muted) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius) !important;
+    overflow: hidden !important;
+}
+ytd-watch-flexy ytd-playlist-panel-renderer .header,
+ytd-watch-flexy ytd-playlist-panel-renderer #items {
+    background: var(--surface) !important;
+}
+ytd-watch-flexy ytd-playlist-panel-renderer .header { border-bottom: 1px solid var(--border) !important; }
+ytd-watch-flexy ytd-playlist-panel-renderer .title,
+ytd-watch-flexy ytd-playlist-panel-renderer #video-title {
+    color: var(--fg) !important; font-family: var(--sans) !important;
+}
+ytd-watch-flexy ytd-playlist-panel-renderer .publisher,
+ytd-watch-flexy ytd-playlist-panel-renderer #byline,
+ytd-watch-flexy ytd-playlist-panel-renderer #header-description {
+    color: var(--fg-muted) !important;
+}
+ytd-watch-flexy ytd-playlist-panel-renderer yt-icon,
+ytd-watch-flexy ytd-playlist-panel-renderer yt-icon-button {
+    color: var(--fg-muted) !important; fill: var(--fg-muted) !important;
+}
+ytd-watch-flexy ytd-playlist-panel-video-renderer { background: transparent !important; }
+ytd-watch-flexy ytd-playlist-panel-video-renderer:hover,
+ytd-watch-flexy ytd-playlist-panel-video-renderer[selected] {
+    background: var(--surface-2) !important;
+}
+
+/* Details keeps only the required ancestors; injected content provides the stable UI. */
+body.mindful-warm-details ytd-watch-flexy #below,
+body.mindful-panel-details ytd-watch-flexy #below {
+    height: auto !important;
+    overflow: visible !important;
+}
+body.mindful-warm-details ytd-watch-flexy ytd-watch-metadata,
+body.mindful-panel-details ytd-watch-flexy ytd-watch-metadata {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    height: auto !important;
+}
+body.mindful-panel-details ytd-watch-flexy #title-row,
+body.mindful-panel-details ytd-watch-flexy #top-row,
+body.mindful-panel-details ytd-watch-flexy #middle-row,
+body.mindful-panel-details ytd-watch-flexy #bottom-row {
+    display: none !important;
+}
+#mindful-description-inject {
+    color: var(--fg-muted);
+    font-family: var(--sans);
+    font-size: 1.4rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+body.mindful-panel-details ytd-watch-flexy #above-the-fold {
+    font-family: var(--sans) !important;
+    font-size: var(--fs-base) !important;
+    color: var(--fg) !important;
+}
+
+/* ── WARM-ONLY OVERRIDE — invisible, inert, painted behind the page ── */
+body.mindful-warm-comments:not(.mindful-panel-comments) ytd-watch-flexy #comments,
+body.mindful-warm-comments:not(.mindful-panel-comments) ytd-watch-flexy ytd-comments#comments,
+body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #secondary,
+body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #primary #related,
+body.mindful-warm-details:not(.mindful-panel-details) ytd-watch-flexy #above-the-fold {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    z-index: -1 !important;
+    animation: none !important;
+    border-left-color: transparent !important;
+}
+/* Interaction while warm is blocked by the inert attribute, set in JS.
+   Not CSS: visibility:hidden would suppress loading="lazy" images and
+   defeat the whole point of prewarming. */
+
+/* ── OPEN animation — 8px slide, not a full-width sweep ── */
+body.mindful-panel-comments ytd-watch-flexy #comments,
+body.mindful-panel-comments ytd-watch-flexy ytd-comments#comments,
+body.mindful-panel-recs ytd-watch-flexy #secondary,
+body.mindful-panel-recs.mindful-recs-inline ytd-watch-flexy #below,
+body.mindful-panel-details ytd-watch-flexy #above-the-fold,
+body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
+    animation: panel-in var(--dur) var(--ease) !important;
+}
+@keyframes panel-in {
+    from { opacity: 0; transform: translateX(8px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat iframe {
+    width: 100% !important; height: 100% !important;
+}
+
+/* ── Panel internals ── */
+ytd-watch-flexy #comments ytd-comment-thread-renderer {
+    border-bottom: 1px solid var(--border) !important;
+    padding-bottom: 1.2rem !important; margin-bottom: 1.2rem !important;
+}
+ytd-watch-flexy #comments #content-text {
+    font-family: var(--sans) !important; font-size: 1.4rem !important;
+    line-height: 1.6 !important; color: var(--fg) !important;
+}
+ytd-watch-flexy #comments #author-text {
+    font-family: var(--sans) !important; font-size: 1.25rem !important;
+    line-height: 1.4 !important; color: var(--fg-muted) !important;
+}
+ytd-watch-flexy #comments #vote-count-middle,
+ytd-watch-flexy #comments .published-time-text {
+    font-family: var(--mono) !important; font-size: 1.2rem !important; color: var(--fg-subtle) !important;
+}
+
+/* Stats injected by JS */
+#mindful-stats {
+    display: flex !important; gap: 0.8rem !important; flex-wrap: wrap !important;
+    align-items: center !important;
+    padding: 0 0 1.2rem 0 !important; margin-bottom: 1.2rem !important;
+    border-bottom: 1px solid var(--border) !important;
+    font-family: var(--mono) !important; font-size: 1.3rem !important;
+    line-height: 1.5 !important;
+}
+#mindful-title-inject {
+    margin-bottom: 1.2rem !important; padding-bottom: 1.2rem !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+#mindful-title-inject .mindful-channel-link {
+    display: inline-flex;
+    margin-top: 0.8rem;
+    color: var(--info) !important;
+    font-family: var(--sans);
+    font-size: 1.4rem;
+    line-height: 1.4;
+    text-decoration: none;
+}
+#mindful-title-inject .mindful-channel-link:hover {
+    color: var(--fg) !important;
+    text-decoration: underline;
+}
+#mindful-title-inject .mindful-subscriber-count {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--fg-muted);
+    font-family: var(--mono);
+    font-size: 1.2rem;
+    line-height: 1.4;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   SIDEBAR
+   ══════════════════════════════════════════════════════════════════ */
+#mindful-sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-w); background: var(--bg-sunken);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center;
+    padding: var(--sp-2) 0; gap: var(--sp-1); z-index: var(--z-nav);
+    font-family: var(--sans); overflow-y: auto; overflow-x: hidden;
+}
+#mindful-sidebar button, #mindful-sidebar a {
+    width: 2.25rem; height: 2.25rem; border: none; background: transparent;
+    color: var(--fg-muted); cursor: pointer; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+    position: relative;
+    text-decoration: none;
+}
+#mindful-sidebar button svg, #mindful-sidebar a svg { pointer-events: none; }
+#mindful-sidebar button:hover, #mindful-sidebar a:hover { background: var(--surface-2) !important; color: var(--fg) !important; }
+#mindful-sidebar button:active, #mindful-sidebar a:active { transform: scale(0.96); }
+#mindful-sidebar button.active, #mindful-sidebar a.active { color: var(--accent) !important; background: var(--surface-2) !important; }
+#mindful-sidebar button.active::before, #mindful-sidebar a.active::before {
+    content: ""; position: absolute; left: -0.5rem; top: 20%; bottom: 20%;
+    width: 2px; background: var(--accent); border-radius: var(--radius-pill);
+}
+#mindful-sidebar button[disabled] { opacity: 0.35 !important; pointer-events: none !important; }
+/* Prewarming is internal state; only active panels need a visible indicator. */
+#mindful-sidebar button[data-warm="ready"]:not(.active)::before {
+    display: none !important;
+}
+#mindful-sidebar button.active[data-warm="ready"]::before {
+    left: -0.5rem; right: auto; top: 20%; bottom: 20%;
+    width: 2px; height: auto; background: var(--accent);
+    border-radius: var(--radius-pill); opacity: 1;
+}
+#mindful-sidebar .sep { width: 1.25rem; height: 1px; background: var(--border); margin: var(--sp-2) 0; }
+#mindful-sidebar button::after, #mindful-sidebar a::after {
+    content: attr(aria-label); position: absolute; left: 3.25rem; top: 50%;
+    transform: translateY(-50%); background: var(--surface); color: var(--fg);
+    font-family: var(--sans); font-size: var(--fs-xs); padding: var(--sp-1) var(--sp-2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    white-space: nowrap; pointer-events: none; opacity: 0;
+    transition: opacity var(--dur) var(--ease); z-index: var(--z-overlay);
+}
+#mindful-sidebar button:hover::after, #mindful-sidebar a:hover::after,
+#mindful-sidebar button:focus-visible::after, #mindful-sidebar a:focus-visible::after { opacity: 1; }
+
+/* Library menu — secondary destinations stay off the primary navigation. */
+#mindful-library {
+    position: fixed;
+    left: var(--mindful-library-left, calc(var(--sidebar-w) + 0.8rem));
+    bottom: var(--mindful-library-bottom, 1.2rem);
+    z-index: var(--z-overlay);
+    display: none;
+    min-width: 18rem;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.8rem;
+    background: var(--surface);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+#mindful-library.open { display: flex !important; }
+#mindful-library button, #mindful-library a {
+    min-height: 4.4rem;
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 0 1.2rem;
+    background: transparent;
+    color: var(--fg-muted);
+    border: 0;
+    border-radius: var(--radius-sm);
+    font-family: var(--sans);
+    font-size: 1.3rem;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+#mindful-library button:hover, #mindful-library a:hover,
+#mindful-library button:focus-visible, #mindful-library a:focus-visible {
+    background: var(--surface-2);
+    color: var(--fg);
+}
+#mindful-library button svg, #mindful-library a svg { flex: 0 0 auto; pointer-events: none; }
+
+/* ══════════════════════════════════════════════════════════════════
+   SEARCH OVERLAY
+   ══════════════════════════════════════════════════════════════════ */
+#mindful-search {
+    position: fixed; inset: 0; background: rgba(13, 12, 11, 0.85);
+    backdrop-filter: blur(4px);
+    z-index: var(--z-overlay); display: none; align-items: flex-start;
+    justify-content: center; padding-top: 20vh;
+}
+#mindful-search.open { display: flex !important; }
+#mindful-search input {
+    width: 55%; max-width: 600px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--fg); font-family: var(--sans); font-size: var(--fs-lg);
+    padding: var(--sp-3) var(--sp-4); outline: none;
+    transition: border-color var(--dur) var(--ease);
+}
+#mindful-search input:focus { border-color: var(--accent); }
+#mindful-search input::placeholder { color: var(--fg-subtle); }
+#mindful-suggest {
+    width: 55%; max-width: 600px; background: var(--surface);
+    max-height: 40vh; overflow-y: auto; display: none;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    margin-top: var(--sp-2);
+}
+#mindful-suggest .item {
+    padding: var(--sp-2) var(--sp-3); cursor: pointer; font-family: var(--sans);
+    font-size: var(--fs-base); color: var(--fg); border-bottom: 1px solid var(--border);
+    transition: background var(--dur) var(--ease);
+}
+#mindful-suggest .item:last-child { border-bottom: none; }
+#mindful-suggest .item:hover, #mindful-suggest .item.sel { background: var(--surface-2); }
+
+/* ══════════════════════════════════════════════════════════════════
+   SCROLLBAR
+   ══════════════════════════════════════════════════════════════════ */
+* { scrollbar-width: thin; scrollbar-color: var(--surface-2) transparent; }
+::-webkit-scrollbar { width: 0.375rem !important; height: 0.375rem !important; }
+::-webkit-scrollbar-track { background: transparent !important; }
+::-webkit-scrollbar-thumb { background: var(--surface-2) !important; border-radius: var(--radius-pill) !important; }
+::-webkit-scrollbar-thumb:hover { background: var(--fg-subtle) !important; }
+
+/* ══════════════════════════════════════════════════════════════════
+   MISC
+   ══════════════════════════════════════════════════════════════════ */
+ytd-notification-topbar-button-renderer, #voice-search-button,
+ytd-mealbar-promo-renderer { display: none !important; }
+tp-yt-paper-dialog, ytd-popup-container, ytd-menu-popup-renderer {
+    background: var(--surface) !important; color: var(--fg) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+}
+a, a:visited { color: var(--fg) !important; transition: color var(--dur) var(--ease); }
+a:hover { color: var(--accent) !important; }
+
+/* ── CHANNEL PAGES ── */
+ytd-browse[page-subtype="channels"] { background: var(--bg) !important; }
+ytd-c4-tabbed-header-renderer, ytd-tabbed-page-header { background: var(--bg-sunken) !important; }
+yt-tab-shape[tab-title="Shorts"], yt-tab-shape[tab-title="Community"] { display: none !important; }
+
+/* ══════════════════════════════════════════════════════════════════
+   OVERLAY MODE — centered panel instead of side-docked
+   ══════════════════════════════════════════════════════════════════ */
+body.mindful-mode-overlay.mindful-panel-comments ytd-watch-flexy #comments,
+body.mindful-mode-overlay.mindful-panel-comments ytd-watch-flexy ytd-comments#comments,
+body.mindful-mode-overlay.mindful-panel-recs ytd-watch-flexy #secondary,
+body.mindful-mode-overlay.mindful-panel-details ytd-watch-flexy #above-the-fold,
+body.mindful-mode-overlay.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
+    top: 50% !important; left: 50% !important; right: auto !important; bottom: auto !important;
+    transform: translate(-50%, -50%) !important;
+    height: 70vh !important; max-height: 70vh !important;
+    border: 1px solid var(--border) !important; border-radius: var(--radius) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
+    animation: panel-pop var(--dur) var(--ease) !important;
+}
+@keyframes panel-pop {
+    from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); }
+    to   { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   FULLSCREEN
+   ══════════════════════════════════════════════════════════════════ */
+body:fullscreen #mindful-sidebar, body:-webkit-full-screen #mindful-sidebar { display: none !important; }
+:fullscreen ytd-page-manager, :-webkit-full-screen ytd-page-manager { margin-left: 0 !important; }
+:fullscreen #movie_player, :-webkit-full-screen #movie_player { height: 100vh !important; max-height: 100vh !important; }
+
+/* ══════════════════════════════════════════════════════════════════
+   BREAKPOINTS
+   ══════════════════════════════════════════════════════════════════ */
+/* Desktop — 3 columns */
+@media (min-width: 1025px) {
+    ytd-rich-grid-renderer {
+        --ytd-rich-grid-items-per-row: 3 !important;
+        --ytd-rich-grid-posts-per-row: 3 !important;
+        --ytd-rich-grid-slim-items-per-row: 3 !important;
+        padding: var(--sp-6) !important;
+    }
+    ytd-browse[page-subtype="home"] ytd-rich-grid-renderer > #contents.ytd-rich-grid-renderer {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+    ytd-rich-item-renderer {
+        width: calc(100%/3 - var(--sp-4)) !important;
+        max-width: calc(100%/3 - var(--sp-4)) !important;
+    }
+}
+
+/* Wide — 3 columns, capped reading width */
+@media (min-width: 1600px) {
+    ytd-rich-grid-renderer {
+        --ytd-rich-grid-items-per-row: 3 !important;
+        --ytd-rich-grid-posts-per-row: 3 !important;
+        --ytd-rich-grid-slim-items-per-row: 3 !important;
+        max-width: 1440px !important; margin: 0 auto !important;
+    }
+    ytd-rich-item-renderer {
+        width: calc(100%/3 - var(--sp-4)) !important;
+        max-width: calc(100%/3 - var(--sp-4)) !important;
+    }
+}
+
+/* Desktop — contextual labelled dock. */
+@media (pointer: fine) and (min-width: 701px) {
+    :root { --sidebar-w: 0px; }
+
+    ytd-page-manager,
+    ytd-app[guide-persistent-and-visible] #page-manager.ytd-app {
+        margin-left: 0 !important;
+        margin-bottom: 7.6rem !important;
+    }
+    html.mindful-watch-page,
+    html.mindful-watch-page body,
+    html.mindful-watch-page ytd-app,
+    html.mindful-watch-page ytd-page-manager,
+    html.mindful-watch-page ytd-watch-flexy {
+        height: 100vh !important;
+        max-height: 100vh !important;
+        overflow: hidden !important;
+    }
+    html.mindful-watch-page ytd-page-manager {
+        margin-bottom: 0 !important;
+    }
+    #mindful-sidebar {
+        box-sizing: border-box !important;
+        top: auto !important;
+        right: auto !important;
+        bottom: 1.2rem !important;
+        left: 50% !important;
+        width: auto !important;
+        max-width: calc(100vw - 2.4rem) !important;
+        height: 6.4rem !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 0.2rem !important;
+        padding: 0.6rem !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        transform: translateX(-50%);
+        border: 1px solid var(--border) !important;
+        border-radius: 0.8rem !important;
+        background: var(--surface) !important;
+    }
+    #mindful-sidebar button, #mindful-sidebar a {
+        width: auto !important;
+        min-width: 5.6rem !important;
+        height: 5.2rem !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        gap: 0.3rem !important;
+        padding: 0.5rem 0.8rem !important;
+    }
+    #mindful-sidebar button::after, #mindful-sidebar a::after {
+        position: static !important;
+        transform: none !important;
+        opacity: 1 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        color: inherit !important;
+        border: 0 !important;
+        font-size: 1.1rem !important;
+        z-index: auto !important;
+    }
+    #mindful-sidebar .sep {
+        width: 1px !important;
+        height: 3.2rem !important;
+        margin: 0 0.4rem !important;
+    }
+    #mindful-sidebar button.active::before, #mindful-sidebar a.active::before,
+    #mindful-sidebar button.active[data-warm="ready"]::before {
+        top: -0.6rem !important;
+        right: 20% !important;
+        bottom: auto !important;
+        left: 20% !important;
+        width: auto !important;
+        height: 2px !important;
+    }
+    #mindful-library {
+        left: var(--mindful-library-left, 50%) !important;
+        bottom: var(--mindful-library-bottom, 8.2rem) !important;
+        transform: translateX(-50%);
+    }
+    #mindful-channel-bar { bottom: 8.2rem !important; }
+
+    ytd-watch-flexy #player-wide-container.ytd-watch-flexy,
+    ytd-watch-flexy #player-theater-container.ytd-watch-flexy,
+    ytd-watch-flexy #player-container-outer.ytd-watch-flexy {
+        height: calc(100vh - 8rem) !important;
+        max-height: calc(100vh - 8rem) !important;
+    }
+    #movie_player {
+        max-height: calc(100vh - 8rem) !important;
+    }
+
+    body.mindful-panel-height-full.mindful-panel-comments ytd-watch-flexy #comments,
+    body.mindful-panel-height-full.mindful-panel-comments ytd-watch-flexy ytd-comments#comments,
+    body.mindful-panel-height-full.mindful-panel-recs ytd-watch-flexy #secondary,
+    body.mindful-panel-height-full.mindful-panel-recs.mindful-recs-inline ytd-watch-flexy #below,
+    body.mindful-panel-height-full.mindful-panel-details ytd-watch-flexy #above-the-fold,
+    body.mindful-panel-height-full.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
+        bottom: 0 !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
+        padding-bottom: calc(var(--sp-5) + 8.6rem) !important;
+    }
+
+    /* "Up to video" option — panel stops where the dock begins, like before. */
+    body.mindful-panel-height-video.mindful-panel-comments ytd-watch-flexy #comments,
+    body.mindful-panel-height-video.mindful-panel-comments ytd-watch-flexy ytd-comments#comments,
+    body.mindful-panel-height-video.mindful-panel-recs ytd-watch-flexy #secondary,
+    body.mindful-panel-height-video.mindful-panel-recs.mindful-recs-inline ytd-watch-flexy #below,
+    body.mindful-panel-height-video.mindful-panel-details ytd-watch-flexy #above-the-fold,
+    body.mindful-panel-height-video.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
+        bottom: 8.6rem !important;
+        height: calc(100vh - 8.6rem) !important;
+        max-height: calc(100vh - 8.6rem) !important;
+    }
+}
+
+/* Tablet on the desktop site — labelled navigation and 44px touch targets. */
+@media (pointer: coarse) and (min-width: 701px) and (max-width: 1200px) {
+    :root { --sidebar-w: 12rem; }
+
+    #mindful-sidebar {
+        box-sizing: border-box !important;
+        width: var(--sidebar-w) !important;
+        align-items: stretch !important;
+        gap: 0.2rem !important;
+        padding: 0.8rem !important;
+    }
+    #mindful-sidebar button, #mindful-sidebar a {
+        width: 100% !important;
+        min-height: 4.4rem !important;
+        height: 4.4rem !important;
+        justify-content: flex-start !important;
+        gap: 1.2rem !important;
+        padding: 0 1.2rem !important;
+    }
+    #mindful-sidebar button::after, #mindful-sidebar a::after {
+        position: static !important;
+        transform: none !important;
+        opacity: 1 !important;
+        background: transparent !important;
+        color: inherit !important;
+        border: 0 !important;
+        padding: 0 !important;
+        font-size: 1.2rem !important;
+        z-index: auto !important;
+    }
+    #mindful-sidebar button.active::before, #mindful-sidebar a.active::before {
+        left: -0.8rem !important;
+    }
+    #mindful-sidebar .sep {
+        width: 100% !important;
+        margin: 0.4rem 0 !important;
+    }
+    #mindful-library {
+        left: calc(var(--sidebar-w) + 0.8rem) !important;
+        bottom: 1.2rem !important;
+    }
+}
+
+/* Phone — single column, bottom nav, bottom-sheet panels */
+@media (max-width: 700px) {
+    :root { --sidebar-w: 0px; }
+
+    #mindful-sidebar {
+        top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important;
+        width: 100% !important; height: auto !important;
+        min-height: 3.25rem !important;
+        flex-direction: row !important; justify-content: space-around !important;
+        align-items: center !important;
+        padding: var(--sp-1) var(--sp-2) !important;
+        padding-bottom: calc(var(--sp-1) + env(safe-area-inset-bottom, 0px)) !important;
+        border-right: none !important; border-top: 1px solid var(--border) !important;
+    }
+    #mindful-sidebar .sep { display: none !important; }
+    #mindful-sidebar button, #mindful-sidebar a { width: 2.75rem; height: 2.75rem; }
+    #mindful-sidebar button::after, #mindful-sidebar a::after { display: none !important; }
+    #mindful-sidebar button.active::before, #mindful-sidebar a.active::before {
+        left: 20%; right: 20%; top: auto; bottom: 0;
+        width: auto; height: 2px;
+    }
+
+    ytd-page-manager {
+        margin-left: 0 !important;
+        margin-bottom: calc(3.25rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    ytd-app[guide-persistent-and-visible] #page-manager.ytd-app { margin-left: 0 !important; }
+
+    ytd-rich-grid-renderer {
+        --ytd-rich-grid-items-per-row: 1 !important;
+        --ytd-rich-grid-posts-per-row: 1 !important;
+        --ytd-rich-grid-slim-items-per-row: 1 !important;
+        padding: 0 !important;
+    }
+    ytd-rich-grid-row #contents.ytd-rich-grid-row { gap: 0 !important; }
+    ytd-rich-item-renderer {
+        width: 100% !important; max-width: 100% !important;
+        padding: 0 0 var(--sp-4) 0 !important; margin: 0 !important;
+        border-radius: 0 !important;
+    }
+    #video-title-link, #video-title { font-size: var(--fs-base) !important; }
+    #details.ytd-rich-grid-media, #meta.ytd-rich-grid-media { padding: var(--sp-3) var(--sp-4) !important; }
+
+    ytd-watch-flexy #player-wide-container.ytd-watch-flexy,
+    ytd-watch-flexy #player-theater-container.ytd-watch-flexy,
+    ytd-watch-flexy #player-container-outer.ytd-watch-flexy {
+        height: calc(100vh - 3.25rem) !important; max-height: calc(100vh - 3.25rem) !important;
+    }
+    #movie_player { max-height: calc(100vh - 3.25rem) !important; }
+
+    /* Panels become bottom sheets */
+    body.mindful-warm-comments ytd-watch-flexy #comments,
+    body.mindful-warm-comments ytd-watch-flexy ytd-comments#comments,
+    body.mindful-panel-comments ytd-watch-flexy #comments,
+    body.mindful-panel-comments ytd-watch-flexy ytd-comments#comments,
+    body.mindful-warm-recs ytd-watch-flexy #secondary,
+    body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #primary #related,
+    body.mindful-panel-recs ytd-watch-flexy #secondary,
+    body.mindful-panel-recs.mindful-recs-inline ytd-watch-flexy #below,
+    body.mindful-warm-details ytd-watch-flexy #above-the-fold,
+    body.mindful-panel-details ytd-watch-flexy #above-the-fold,
+    body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
+        top: auto !important; bottom: 3.25rem !important; left: 0 !important; right: 0 !important;
+        width: 100% !important; height: 55vh !important; max-height: 55vh !important;
+        border-left: none !important; border-top: 1px solid var(--border) !important;
+        border-radius: var(--radius) var(--radius) 0 0 !important;
+    }
+    body.mindful-panel-comments ytd-watch-flexy #comments,
+    body.mindful-panel-comments ytd-watch-flexy ytd-comments#comments,
+    body.mindful-panel-recs ytd-watch-flexy #secondary,
+    body.mindful-panel-recs.mindful-recs-inline ytd-watch-flexy #below,
+    body.mindful-panel-details ytd-watch-flexy #above-the-fold,
+    body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
+        animation: sheet-in var(--dur) var(--ease) !important;
+    }
+    @keyframes sheet-in {
+        from { opacity: 0; transform: translateY(8px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    #mindful-search { padding-top: 10vh !important; }
+    #mindful-search input { width: 92% !important; max-width: none !important; font-size: 1rem !important; }
+    #mindful-suggest { width: 92% !important; max-width: none !important; }
+
+    ytd-search ytd-item-section-renderer #contents { grid-template-columns: 1fr !important; }
+    ytd-search ytd-video-renderer ytd-thumbnail img { aspect-ratio: 16/9 !important; }
+
+    #mindful-channel-bar { bottom: 3.75rem !important; }
+}
+
+/* 320px floor — nothing may overflow horizontally */
+@media (max-width: 360px) {
+    #mindful-sidebar button, #mindful-sidebar a { width: 2.5rem; height: 2.5rem; }
+    ytd-page-manager { overflow-x: hidden !important; }
+}
+
+/* Fullscreen wins over every responsive dock reservation above. */
+html:has(:fullscreen) #mindful-sidebar,
+html:has(:-webkit-full-screen) #mindful-sidebar {
+    display: none !important;
+}
+html:has(:fullscreen) ytd-page-manager,
+html:has(:-webkit-full-screen) ytd-page-manager {
+    margin: 0 !important;
+}
+html:has(:fullscreen) ytd-watch-flexy #player-wide-container.ytd-watch-flexy,
+html:has(:fullscreen) ytd-watch-flexy #player-theater-container.ytd-watch-flexy,
+html:has(:fullscreen) ytd-watch-flexy #player-container-outer.ytd-watch-flexy,
+html:has(:-webkit-full-screen) ytd-watch-flexy #player-wide-container.ytd-watch-flexy,
+html:has(:-webkit-full-screen) ytd-watch-flexy #player-theater-container.ytd-watch-flexy,
+html:has(:-webkit-full-screen) ytd-watch-flexy #player-container-outer.ytd-watch-flexy {
+    height: 100vh !important;
+    max-height: 100vh !important;
+}
+html:has(:fullscreen) #movie_player,
+#movie_player:fullscreen,
+html:has(:-webkit-full-screen) #movie_player,
+#movie_player:-webkit-full-screen {
+    height: 100vh !important;
+    max-height: 100vh !important;
+}
+/* Non-16:9 video in a 16:9-taller fullscreen box always letterboxes —
+   YouTube's own player does this natively too. The "black bottom gap"
+   isn't dead space we can reclaim; it's letterboxing that mismatches
+   our theme's --bg (#121110 charcoal) against YouTube's native pure
+   black fullscreen chrome. Match native black so it reads as intended
+   letterboxing instead of a visible seam. */
+html:has(:fullscreen) ytd-watch-flexy,
+html:has(:-webkit-full-screen) ytd-watch-flexy,
+html:has(:fullscreen) #full-bleed-container,
+html:has(:-webkit-full-screen) #full-bleed-container,
+html:has(:fullscreen) #movie_player,
+html:has(:-webkit-full-screen) #movie_player {
+    background: #000 !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   READ MODE — a second, independent watch-page mode. Sits entirely
+   outside the existing .mindful-panel-* / warm-* system: it has its
+   own body class, its own sidebar button, and does not touch
+   openPanel/closePanel/prewarm. Toggled off, the watch page behaves
+   exactly as it did before this mode existed.
+
+   Layout: player docks to a small fixed box top-left (CSS transition
+   on position, not a reflow), left column gets title/meta/description,
+   native #comments scrolls down in the main column, native #secondary
+   (related) is laid out as a horizontal strip at the bottom. Real
+   YouTube elements, just repositioned -- same principle as the
+   existing warm/panel system, not a rebuilt comment/related renderer.
+   ══════════════════════════════════════════════════════════════════ */
+body.mindful-read-mode ytd-watch-flexy #player-container-outer.ytd-watch-flexy,
+body.mindful-read-mode ytd-watch-flexy #player-wide-container.ytd-watch-flexy,
+body.mindful-read-mode ytd-watch-flexy #player-theater-container.ytd-watch-flexy {
+    position: fixed !important;
+    top: var(--sp-5) !important; left: calc(var(--sidebar-w) + var(--sp-6)) !important;
+    width: 21.5rem !important; height: 12.5rem !important;
+    max-width: 21.5rem !important; max-height: 12.5rem !important;
+    border-radius: var(--radius) !important;
+    border: 1px solid var(--border) !important;
+    overflow: hidden !important;
+    z-index: var(--z-nav) !important; /* above #below's --z-panel, so the player always paints on top */
+    transition: top var(--dur) var(--ease), left var(--dur) var(--ease),
+                width var(--dur) var(--ease), height var(--dur) var(--ease) !important;
+}
+body.mindful-read-mode #movie_player { border-radius: var(--radius) !important; }
+
+body.mindful-read-mode ytd-watch-flexy #below {
+    height: auto !important;
+    overflow: visible !important;
+    display: grid !important;
+    /* Read mode's own fixed layout, independent of the page's text
+       direction -- a right-to-left locale (YouTube sets body[dir=rtl]
+       for e.g. Arabic UI/comments) otherwise mirrors which side is
+       "column 1", moving metadata to the right and comments to the
+       left. This mode has one deliberate layout, not a localized one. */
+    direction: ltr !important;
+    grid-template-columns: 21.5rem minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    gap: var(--sp-3) var(--sp-8) !important;
+    padding: calc(12.5rem + var(--sp-6)) var(--sp-6) var(--sp-4) calc(var(--sidebar-w) + var(--sp-6)) !important;
+    position: fixed !important; inset: 0 !important;
+    max-width: 100% !important;
+    z-index: var(--z-panel) !important;
+    background: var(--bg) !important;
+}
+/* #below's direct children are YouTube's own generic ".box" wrappers
+   (no stable id), one per section (metadata / comments / related).
+   display:contents removes the wrapper from layout so the grid
+   actually sees ytd-watch-metadata / #comments / #secondary as the
+   grid items -- without this, grid-area on those elements is ignored
+   because they are not direct children of the grid container. */
+body.mindful-read-mode ytd-watch-flexy #below > .box {
+    display: contents !important;
+}
+
+/* Left column: title / channel / description, fixed in place */
+body.mindful-read-mode ytd-watch-flexy ytd-watch-metadata {
+    grid-area: 1 / 1 !important;
+    display: block !important; visibility: visible !important;
+    position: static !important; height: auto !important;
+    max-height: none !important; overflow: visible !important;
+    font-family: var(--sans) !important;
+}
+/* The real title/description live inside #above-the-fold, one level
+   deeper than ytd-watch-metadata itself -- the base stylesheet's cold
+   state sets display:none on it (same element the existing Details
+   panel already has to re-show); Read mode needs the same override. */
+body.mindful-read-mode ytd-watch-flexy #above-the-fold {
+    display: block !important;
+}
+body.mindful-read-mode ytd-watch-flexy #title-row h1,
+body.mindful-read-mode ytd-watch-flexy h1.ytd-watch-metadata {
+    font-family: var(--serif) !important;
+    /* YouTube sets html{font-size:10px} site-wide, so every --fs-*/
+    /* rem token here renders at 62.5% of its usual size -- explicit */
+    /* px, not the shared rem tokens, for Read mode's own typography. */
+    font-size: 22px !important; font-weight: 600 !important;
+    line-height: 1.2 !important; color: var(--fg) !important;
+    margin: 0 0 var(--sp-2) 0 !important;
+}
+/* #top-row carries the channel name + subscribe button + the native
+   sort/notification bell cluster. Show only the channel name -- the
+   subscribe pill and bell are YouTube chrome the wireframe never
+   shows at all, and left unstyled they render in the page's own
+   locale (the "poopy" Arabic subscribe pill this was built to fix). */
+body.mindful-read-mode ytd-watch-flexy #top-row {
+    display: block !important;
+    margin-bottom: var(--sp-3) !important;
+}
+body.mindful-read-mode ytd-watch-flexy #top-row #subscribe-button,
+body.mindful-read-mode ytd-watch-flexy ytd-subscribe-button-renderer,
+body.mindful-read-mode ytd-watch-flexy #owner-sub-count,
+body.mindful-read-mode ytd-watch-flexy #sub-count,
+body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer yt-icon-button,
+body.mindful-read-mode ytd-watch-flexy #middle-row,
+body.mindful-read-mode ytd-watch-flexy ytd-sentiment-bar-renderer,
+body.mindful-read-mode ytd-watch-flexy ytd-menu-renderer,
+body.mindful-read-mode ytd-watch-flexy #info-container {
+    display: none !important;
+}
+body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer #channel-name,
+body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer ytd-channel-name {
+    font-family: var(--sans) !important;
+    font-size: 14px !important;
+    color: var(--accent) !important;
+}
+body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer #avatar,
+body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer yt-img-shadow {
+    width: 1.75rem !important; height: 1.75rem !important;
+}
+/* #bottom-row carries view-count/date (keep, restyled as one mono
+   line like the wireframe's "1.2M views · Oct 2 · 12:40") and the
+   description text (keep, restyled below). */
+body.mindful-read-mode ytd-watch-flexy #bottom-row {
+    display: block !important;
+}
+body.mindful-read-mode ytd-watch-flexy #info-text,
+body.mindful-read-mode ytd-watch-flexy yt-formatted-string#info {
+    font-family: var(--mono) !important; font-size: 12px !important;
+    color: var(--fg-muted) !important;
+}
+body.mindful-read-mode ytd-watch-flexy #description,
+body.mindful-read-mode ytd-watch-flexy #description-inner {
+    display: block !important;
+    font-family: var(--sans) !important; font-size: 14px !important;
+    color: var(--fg-muted) !important; line-height: 1.6 !important;
+    margin-top: var(--sp-3) !important;
+}
+
+/* Main column: native comments, scrolling vertically, nothing else.
+   Bottom margin reserves room for the fixed related-strip below it
+   (related lives in a sibling container, not inside #below -- see
+   next rule -- so this column cannot grid-area its way around it). */
+body.mindful-read-mode ytd-watch-flexy #comments,
+body.mindful-read-mode ytd-watch-flexy ytd-comments#comments {
+    grid-area: 1 / 2 !important;
+    position: static !important; left: auto !important;
+    width: 100% !important; height: 100% !important;
+    overflow-y: auto !important; overflow-x: hidden !important;
+    visibility: visible !important; pointer-events: auto !important;
+    clip: auto !important; clip-path: none !important; opacity: 1 !important;
+    min-height: 0 !important;
+    margin-bottom: 14rem !important;
+}
+/* Comments header: keep the count, drop the sort-by control and the
+   "create comment" composer row -- the wireframe's header is just
+   "Comments 1,284", nothing else. */
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer {
+    display: flex !important; align-items: baseline !important; gap: var(--sp-2) !important;
+    padding-bottom: var(--sp-2) !important; margin-bottom: var(--sp-3) !important;
+    border-bottom: 1px solid var(--border) !important;
+    font-family: var(--serif) !important;
+}
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #count {
+    font-family: var(--serif) !important; font-size: 17px !important;
+    font-weight: 600 !important; color: var(--fg) !important;
+}
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer yt-sort-filter-sub-menu-renderer,
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #sort-menu,
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #simple-box,
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #red-commenting-div,
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #alert,
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #paused-comments-message,
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #backstage-post-dialog,
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #post-stream-filter,
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #zero-state-message,
+body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #scheduling-zero-state-message {
+    display: none !important;
+}
+/* Each comment: author name + text, nothing else -- no avatar, no
+   like/dislike icon row, no pinned/hearted badges. The wireframe's
+   list is "username  text", one line of metadata, full stop. */
+body.mindful-read-mode ytd-watch-flexy ytd-comment-thread-renderer {
+    display: block !important;
+    padding: var(--sp-3) 0 !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+body.mindful-read-mode ytd-watch-flexy #author-thumbnail,
+body.mindful-read-mode ytd-watch-flexy #pinned-comment-badge,
+body.mindful-read-mode ytd-watch-flexy #linked-comment-badge,
+body.mindful-read-mode ytd-watch-flexy ytd-comment-engagement-bar,
+body.mindful-read-mode ytd-watch-flexy #action-buttons,
+body.mindful-read-mode ytd-watch-flexy #vote-count-middle,
+body.mindful-read-mode ytd-watch-flexy #creator-heart,
+body.mindful-read-mode ytd-watch-flexy #reply-button-end {
+    display: none !important;
+}
+body.mindful-read-mode ytd-watch-flexy #header-author {
+    display: inline-flex !important; gap: var(--sp-2) !important;
+    font-family: var(--sans) !important; font-size: 14px !important;
+}
+body.mindful-read-mode ytd-watch-flexy #author-text {
+    color: var(--accent) !important; font-weight: 500 !important;
+}
+body.mindful-read-mode ytd-watch-flexy #content-text,
+body.mindful-read-mode ytd-watch-flexy #expander-contents {
+    font-family: var(--sans) !important; font-size: 14px !important;
+    color: var(--fg-muted) !important; line-height: 1.6 !important;
+    margin-top: var(--sp-1) !important;
+}
+
+/* Bottom strip: native related. #secondary/#related is NOT a descendant
+   of #below (it lives under the page's own #columns -> #secondary
+   sibling tree), so it cannot participate in #below's grid -- it gets
+   its own fixed position instead, the same strategy already used for
+   the player box above. */
+body.mindful-read-mode ytd-watch-flexy #secondary,
+body.mindful-read-mode ytd-watch-flexy #secondary-inner,
+body.mindful-read-mode ytd-watch-flexy #related,
+body.mindful-read-mode ytd-watch-flexy ytd-watch-next-secondary-results-renderer {
+    position: fixed !important;
+    left: calc(var(--sidebar-w) + var(--sp-6)) !important;
+    right: var(--sp-6) !important;
+    bottom: var(--sp-4) !important;
+    top: auto !important;
+    width: auto !important; height: 12rem !important; max-height: 12rem !important;
+    overflow-y: hidden !important; overflow-x: auto !important;
+    visibility: visible !important; pointer-events: auto !important;
+    clip: auto !important; clip-path: none !important; opacity: 1 !important;
+    display: flex !important; flex-wrap: nowrap !important;
+    gap: var(--sp-4) !important;
+    border-top: 1px solid var(--border) !important;
+    padding-top: var(--sp-3) !important;
+    background: var(--bg) !important;
+    z-index: var(--z-panel) !important;
+    scroll-snap-type: x proximity !important;
+}
+/* Related cards render as yt-lockup-view-model (the same ViewModel
+   migration already handled for home-feed cards elsewhere in this
+   file) -- not ytd-compact-video-renderer, which no longer exists
+   in current markup and left these cards completely unstyled. */
+body.mindful-read-mode ytd-watch-flexy #related yt-lockup-view-model {
+    flex: 0 0 auto !important;
+    width: 11rem !important;
+    scroll-snap-align: start !important;
+}
+body.mindful-read-mode ytd-watch-flexy #related .ytLockupMetadataViewModelAvatar,
+body.mindful-read-mode ytd-watch-flexy #related .ytThumbnailOverlayBadgeViewModelHost,
+body.mindful-read-mode ytd-watch-flexy #related ytd-menu-renderer {
+    display: none !important;
+}
+body.mindful-read-mode ytd-watch-flexy #related .ytLockupMetadataViewModelTitle {
+    font-family: var(--serif) !important; font-size: 13px !important;
+    font-weight: 500 !important; color: var(--fg) !important;
+    line-height: 1.3 !important;
+    display: -webkit-box !important; -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important; overflow: hidden !important;
+}
+body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetadataText {
+    font-family: var(--mono) !important; font-size: 11px !important;
+    color: var(--fg-subtle) !important;
+}
+
+/* The toggle button on the sidebar, matching the existing icon style */
+#mindful-sidebar button[aria-label="Read"].active { color: var(--accent) !important; }
+
+} /* end @-moz-document */

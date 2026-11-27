@@ -1,0 +1,11 @@
+# Personal dev files — not for public repo
+personal/
+
+# HTML DOM dumps
+*.html
+
+# Dirinfo
+.dirinfo
+
+# Local Kiro session state
+.kiro/
