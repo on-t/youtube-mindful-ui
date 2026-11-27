@@ -5,9 +5,7 @@
 // @description  Mindful YouTube — calm design system, sidebar nav, prewarmed panels.
 // @author       YouTube Mindful contributors
 // @match        https://www.youtube.com/*
-// @grant        GM_xmlhttpRequest
-// @connect      suggestqueries-clients6.youtube.com
-// @noframes
+// @noframes     true
 // @run-at       document-start
 // ==/UserScript==
 
@@ -21,10 +19,11 @@
         yellow:"#c9b177", red:"#c4796b",
     };
 
-    const PANELS = ["details","recs","comments","chat"];
+    const PANELS = ["details","recs","comments","chat","ask"];
     const panelClasses = {
         details:"mindful-panel-details", recs:"mindful-panel-recs",
         comments:"mindful-panel-comments", chat:"mindful-panel-chat",
+        ask:"mindful-panel-ask",
     };
 
     // Panels we can prewarm. Chat is excluded — the live-chat iframe autoplays
@@ -78,24 +77,21 @@
     --magenta:    var(--accent);
 
     /* radius */
-    --radius:     0.375rem;
-    --radius-sm:  0.25rem;
+    --radius:     6px;
+    --radius-sm:  4px;
     --radius-pill: 9999px;
 
-    /* type */
+    /* type — px, not rem: YouTube sets html{font-size:62.5%}, so 1rem is 10px there */
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     --mono: "JetBrains Mono", "Fira Code", "SF Mono", Consolas, monospace;
-    /* Read mode only -- titles/headings there use a serif for a calmer,
-       editorial feel than the rest of the chrome-restyling system. */
-    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-    --fs-xs:   0.75rem;
-    --fs-sm:   0.8125rem;
-    --fs-base: 0.9375rem;
-    --fs-lg:   1.0625rem;
+    --fs-xs:   12px;
+    --fs-sm:   13px;
+    --fs-base: 15px;
+    --fs-lg:   17px;
 
-    /* spacing — 0.25rem grid */
-    --sp-1: 0.25rem;  --sp-2: 0.5rem;  --sp-3: 0.75rem;
-    --sp-4: 1rem;     --sp-5: 1.25rem; --sp-6: 1.5rem;  --sp-8: 2rem;
+    /* spacing — 4px grid */
+    --sp-1: 4px;   --sp-2: 8px;   --sp-3: 12px;
+    --sp-4: 16px;  --sp-5: 20px;  --sp-6: 24px;  --sp-8: 32px;
 
     /* motion */
     --dur: 160ms;
@@ -123,7 +119,7 @@
 /* ══════════════════════════════════════════════════════════════════
    GLOBAL
    ══════════════════════════════════════════════════════════════════ */
-html, body, ytd-app, #content, ytd-browse, ytd-search,
+html, body, ytd-app, ytd-app > #content, ytd-browse, ytd-search,
 ytd-watch-flexy, ytd-page-manager, ytd-two-column-browse-results-renderer,
 ytd-rich-grid-renderer, #page-manager, tp-yt-app-drawer {
     background-color: var(--bg) !important; color: var(--fg) !important;
@@ -153,7 +149,6 @@ ytd-thumbnail, ytd-thumbnail img, ytd-playlist-thumbnail {
 ytd-badge-supported-renderer, .badge, yt-chip-cloud-chip-renderer,
 #text.ytd-button-renderer, .ytp-time-display { border-radius: var(--radius-pill) !important; }
 .ytp-scrubber-button, .ytp-volume-slider-handle, .ytp-spinner-circle,
-#avatar, #avatar img, yt-img-shadow#avatar { border-radius: 50% !important; }
 #movie_player, .html5-video-container, video { border-radius: 0 !important; }
 
 /* ── ACCESSIBILITY — visible focus everywhere ── */
@@ -179,7 +174,7 @@ ytd-feed-filter-chip-bar-renderer, #chips-wrapper,
 ytd-browse yt-chip-cloud-renderer, ytd-search yt-chip-cloud-renderer,
 #header.ytd-rich-grid-renderer, ytd-rich-grid-renderer > #header,
 #immersive-header-container, ytd-browse[page-subtype="home"] #header,
-ytd-browse #header.ytd-browse, #frosted-glass { display: none !important; }
+ytd-browse:not([page-subtype="channels"]) #header.ytd-browse, #frosted-glass { display: none !important; }
 ytd-browse[page-subtype="home"] *, ytd-search * {
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
 }
@@ -206,12 +201,6 @@ ytd-rich-item-renderer {
 }
 
 /* Current Home renderer — YouTube migrated cards from rich-grid-media to ViewModel. */
-/* YouTube fixes the root at 10px, so Home recalibrates the 4px spacing scale locally. */
-ytd-browse[page-subtype="home"] {
-    --sp-1: 0.4rem;  --sp-2: 0.8rem;  --sp-3: 1.2rem;
-    --sp-4: 1.6rem;  --sp-5: 2rem;    --sp-6: 2.4rem;  --sp-8: 3.2rem;
-    --fs-xs: 1.2rem; --fs-sm: 1.3rem; --fs-base: 1.5rem;
-}
 ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
     box-sizing: border-box !important;
     max-width: 1440px !important; margin: 0 auto !important;
@@ -314,25 +303,32 @@ ytd-merch-shelf-renderer, ytd-ticket-shelf-renderer { display: none !important; 
    empty-feed nudge. First thing shown on an empty home screen.
    ══════════════════════════════════════════════════════════════════ */
 #mindful-greeting {
-    font-size: 1.25rem;
+    font-size: var(--fs-lg);
     font-weight: 600;
     color: var(--fg);
-    margin: 0 0 0.75rem 0;
+    margin: 0 0 var(--sp-3) 0;
 }
 
 /* ══════════════════════════════════════════════════════════════════
    EMPTY-FEED NUDGE — YouTube's own empty-history state, restyled to
    match the dark theme instead of its default light card.
    ══════════════════════════════════════════════════════════════════ */
-ytd-rich-section-renderer {
+ytd-rich-section-renderer:not(:has([is-shorts])) {
     background: var(--surface) !important;
     border: 1px solid var(--border) !important;
     border-radius: var(--radius) !important;
     color: var(--fg) !important;
 }
-ytd-rich-section-renderer a, ytd-rich-section-renderer yt-formatted-string {
+ytd-rich-section-renderer:not(:has([is-shorts])) a,
+ytd-rich-section-renderer:not(:has([is-shorts])) yt-formatted-string {
     color: var(--fg-muted) !important;
 }
+/* The Shorts shelf's own children are hidden by the kill-list above, but
+   this wrapper keeps its grid cell and background, leaving a blank tile. */
+ytd-rich-section-renderer:has([is-shorts]) { display: none !important; }
+
+/* ══════════════════════════════════════════════════════════════════
+   SEARCH RESULTS PAGE
    ══════════════════════════════════════════════════════════════════ */
 ytd-search #page-manager, ytd-search ytd-two-column-search-results-renderer,
 ytd-search ytd-section-list-renderer {
@@ -345,7 +341,7 @@ ytd-search ytd-item-section-renderer #contents {
     gap: var(--sp-6) !important; max-width: 100% !important; align-items: start !important;
 }
 ytd-search #secondary.ytd-two-column-search-results-renderer {
-    max-width: 24rem !important; padding: var(--sp-4) var(--sp-4) var(--sp-4) 0 !important;
+    max-width: 384px !important; padding: var(--sp-4) var(--sp-4) var(--sp-4) 0 !important;
     background: transparent !important;
 }
 ytd-search ytd-video-renderer {
@@ -396,6 +392,35 @@ ytd-watch-flexy #player-container-outer.ytd-watch-flexy {
 }
 ytd-watch-flexy[full-bleed-player] #full-bleed-container.ytd-watch-flexy { max-height: 100vh !important; }
 #movie_player { max-height: 100vh !important; }
+/* YouTube gives #primary a 16px left margin; the player should start at the edge. */
+ytd-watch-flexy #primary.ytd-watch-flexy { margin-left: 0 !important; margin-right: 0 !important; }
+
+/* ── NO RECOMMENDATIONS ON TOP OF THE VIDEO ──
+   End-screen cards, the paused "more videos" strip, info cards and
+   suggested-action pills all sit over the picture. Pausing means clicking
+   the picture, so a card under the cursor gets opened by accident. The
+   Related panel is the one place suggestions belong. The "includes paid
+   promotion" disclosure is NOT hidden: it is not a recommendation. */
+.ytp-ce-element, .ytp-ce-covering-overlay, .ytp-endscreen-content,
+.ytp-videowall-still, .ytp-pause-overlay, .ytp-pause-overlay-container,
+.ytp-suggested-action, .ytp-cards-teaser, .ytp-cards-button,
+.ytp-autonav-endscreen, .ytp-iv-video-content {
+    display: none !important; pointer-events: none !important;
+}
+
+/* ── PLAYER MAKES ROOM FOR THE OPEN PANEL ──
+   Panels are position:fixed on the right. Without this the player keeps its
+   full width and the panel covers the right edge of the video and the
+   player controls. Resize one container only: YouTube derives the player
+   size from it, and shrinking nested containers too compounds the cut. */
+@media (min-width: 1100px) {
+    body:is(.mindful-panel-details, .mindful-panel-recs, .mindful-panel-comments, .mindful-panel-chat, .mindful-panel-ask):not(.mindful-mode-overlay)
+    ytd-watch-flexy:not([fullscreen]) #player-container-outer {
+        width: calc(100% - var(--mindful-panel-w)) !important;
+        max-width: calc(100% - var(--mindful-panel-w)) !important;
+        margin-left: 0 !important; margin-right: auto !important;
+    }
+}
 
 /* ── COLD STATE — panels parked offscreen, not yet loaded ── */
 ytd-watch-flexy #below {
@@ -403,7 +428,7 @@ ytd-watch-flexy #below {
     height: 0 !important; overflow: hidden !important;
 }
 ytd-watch-flexy #above-the-fold, ytd-watch-flexy ytd-watch-metadata,
-ytd-watch-flexy #top-row, ytd-watch-flexy #bottom-row,
+ytd-watch-flexy #bottom-row,
 ytd-watch-flexy #description, ytd-watch-flexy #description-inner,
 ytd-watch-flexy ytd-text-inline-expander, ytd-watch-flexy #snippet,
 ytd-watch-flexy #plain-snippet-text { display: none !important; }
@@ -441,7 +466,8 @@ body.mindful-panel-recs ytd-watch-flexy #secondary,
 body.mindful-panel-recs.mindful-recs-inline ytd-watch-flexy #below,
 body.mindful-warm-details ytd-watch-flexy #above-the-fold,
 body.mindful-panel-details ytd-watch-flexy #above-the-fold,
-body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
+body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat,
+body.mindful-panel-ask ytd-watch-flexy #secondary {
     box-sizing: border-box !important;
     position: fixed !important;
     top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important;
@@ -458,6 +484,37 @@ body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat {
     opacity: 1 !important; transform: none !important;
 }
 body.mindful-panel-chat ytd-watch-flexy ytd-live-chat-frame#chat { padding: 0 !important; }
+
+/* ── ASK PANEL — a native engagement panel sharing #secondary with
+   Related and live chat. Un-clip its container, scope visibility to
+   #panels only, and hide it again for every other use of #secondary. ── */
+body.mindful-panel-ask ytd-watch-flexy #secondary-inner {
+    position: static !important; width: 100% !important; height: 100% !important;
+    overflow: visible !important; clip: auto !important; clip-path: none !important;
+    opacity: 1 !important; visibility: visible !important; pointer-events: auto !important;
+}
+body.mindful-panel-ask ytd-watch-flexy #secondary #panels {
+    display: flex !important; width: 100% !important; height: 100% !important;
+}
+body.mindful-panel-ask ytd-watch-flexy #secondary #related,
+body.mindful-panel-ask ytd-watch-flexy #secondary #chat-container {
+    display: none !important;
+}
+body:not(.mindful-panel-ask) ytd-watch-flexy #secondary #panels {
+    display: none !important;
+}
+ytd-watch-flexy #panels ytd-engagement-panel-section-list-renderer {
+    background: var(--surface) !important; color: var(--fg) !important;
+}
+ytd-watch-flexy #panels #header,
+ytd-watch-flexy #panels #title-text {
+    color: var(--fg) !important; font-family: var(--sans) !important;
+}
+ytd-watch-flexy #panels textarea,
+ytd-watch-flexy #panels input {
+    background: var(--surface-2) !important; color: var(--fg) !important;
+    border: 1px solid var(--border) !important; border-radius: var(--radius-sm) !important;
+}
 
 /* Details is hidden in the closed state, so warm/open must restore its box. */
 body.mindful-warm-details ytd-watch-flexy #above-the-fold,
@@ -543,8 +600,6 @@ body.mindful-panel-details ytd-watch-flexy ytd-watch-metadata {
     overflow: visible !important;
     height: auto !important;
 }
-body.mindful-panel-details ytd-watch-flexy #title-row,
-body.mindful-panel-details ytd-watch-flexy #top-row,
 body.mindful-panel-details ytd-watch-flexy #middle-row,
 body.mindful-panel-details ytd-watch-flexy #bottom-row {
     display: none !important;
@@ -557,6 +612,21 @@ body.mindful-panel-details ytd-watch-flexy #bottom-row {
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
+/* Links rebuilt from YouTube's description: URLs, @mentions, hashtags, chapters. */
+#mindful-description-inject a.mindful-desc-link {
+    color: var(--info);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--info) 45%, transparent);
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+#mindful-description-inject a.mindful-desc-link:hover { text-decoration-color: var(--info); }
+/* Chapter timestamps are a repeated action, so give them a larger target. */
+#mindful-description-inject a.mindful-desc-time {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    padding: 2px 0;
+}
 body.mindful-panel-details ytd-watch-flexy #above-the-fold {
     font-family: var(--sans) !important;
     font-size: var(--fs-base) !important;
@@ -566,7 +636,7 @@ body.mindful-panel-details ytd-watch-flexy #above-the-fold {
 /* ── WARM-ONLY OVERRIDE — invisible, inert, painted behind the page ── */
 body.mindful-warm-comments:not(.mindful-panel-comments) ytd-watch-flexy #comments,
 body.mindful-warm-comments:not(.mindful-panel-comments) ytd-watch-flexy ytd-comments#comments,
-body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #secondary,
+body.mindful-warm-recs:not(.mindful-panel-recs):not(.mindful-panel-ask):not(.mindful-panel-chat) ytd-watch-flexy #secondary,
 body.mindful-warm-recs:not(.mindful-panel-recs) ytd-watch-flexy #primary #related,
 body.mindful-warm-details:not(.mindful-panel-details) ytd-watch-flexy #above-the-fold {
     opacity: 0 !important;
@@ -655,39 +725,46 @@ ytd-watch-flexy #comments .published-time-text {
     font-family: var(--mono) !important; font-size: 1.2rem !important; color: var(--fg-subtle) !important;
 }
 
-/* Stats injected by JS */
-#mindful-stats {
-    display: flex !important; gap: 0.8rem !important; flex-wrap: wrap !important;
-    align-items: center !important;
-    padding: 0 0 1.2rem 0 !important; margin-bottom: 1.2rem !important;
-    border-bottom: 1px solid var(--border) !important;
-    font-family: var(--mono) !important; font-size: 1.3rem !important;
-    line-height: 1.5 !important;
-}
-#mindful-title-inject {
-    margin-bottom: 1.2rem !important; padding-bottom: 1.2rem !important;
+/* Native title + owner row (avatar, name, Subscribe, Like/Dislike/Share/
+   Save) — restyled, not rebuilt. The YouTube-white Subscribe/Join pill is
+   kept as-is; everything around it gets the theme. */
+ytd-watch-flexy #title-row, ytd-watch-flexy #top-row {
+    margin-bottom: var(--sp-3) !important;
+    padding-bottom: var(--sp-3) !important;
     border-bottom: 1px solid var(--border) !important;
 }
-#mindful-title-inject .mindful-channel-link {
-    display: inline-flex;
-    margin-top: 0.8rem;
-    color: var(--info) !important;
-    font-family: var(--sans);
-    font-size: 1.4rem;
-    line-height: 1.4;
-    text-decoration: none;
+/* #top-row is flex-wrap:nowrap, sized for a full-width player column —
+   squeezed into the panel, #owner alone takes the width and pushes
+   #actions (Like/Dislike/Share/Save) off past the right edge. Stack them
+   instead of trying to fit both in one row. */
+ytd-watch-flexy #top-row {
+    display: flex !important; flex-direction: column !important;
+    align-items: flex-start !important; gap: var(--sp-2) !important;
 }
-#mindful-title-inject .mindful-channel-link:hover {
+ytd-watch-flexy #top-row #owner, ytd-watch-flexy #top-row #actions {
+    width: 100% !important; max-width: 100% !important; margin: 0 !important;
+}
+ytd-watch-flexy #title-row h1,
+ytd-watch-flexy #title-row yt-formatted-string {
+    font-family: var(--sans) !important; font-size: var(--fs-lg) !important;
+    font-weight: 600 !important; color: var(--fg) !important; line-height: 1.4 !important;
+}
+ytd-watch-flexy #title-row #info-container,
+ytd-watch-flexy #title-row #info-container yt-formatted-string,
+ytd-watch-flexy #title-row .ytwFactoidRendererLabel,
+ytd-watch-flexy #title-row yt-animated-rolling-number {
+    font-family: var(--mono) !important; font-size: var(--fs-sm) !important;
+    color: var(--fg-muted) !important;
+}
+ytd-watch-flexy #top-row ytd-channel-name,
+ytd-watch-flexy #top-row ytd-channel-name a,
+ytd-watch-flexy #top-row #owner-sub-count {
+    font-family: var(--sans) !important; color: var(--fg) !important;
+}
+ytd-watch-flexy #top-row #owner-sub-count { color: var(--fg-muted) !important; font-size: var(--fs-xs) !important; }
+ytd-watch-flexy #top-row #actions like-button-view-model,
+ytd-watch-flexy #top-row #actions segmented-like-dislike-button-view-model {
     color: var(--fg) !important;
-    text-decoration: underline;
-}
-#mindful-title-inject .mindful-subscriber-count {
-    display: block;
-    margin-top: 0.4rem;
-    color: var(--fg-muted);
-    font-family: var(--mono);
-    font-size: 1.2rem;
-    line-height: 1.4;
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -778,6 +855,7 @@ ytd-watch-flexy #comments .published-time-text {
     color: var(--fg);
 }
 #mindful-library button svg, #mindful-library a svg { flex: 0 0 auto; pointer-events: none; }
+#mindful-library a[aria-current="page"] { color: var(--accent) !important; background: var(--surface-2) !important; }
 
 /* ══════════════════════════════════════════════════════════════════
    SEARCH OVERLAY
@@ -816,7 +894,7 @@ ytd-watch-flexy #comments .published-time-text {
    SCROLLBAR
    ══════════════════════════════════════════════════════════════════ */
 * { scrollbar-width: thin; scrollbar-color: var(--surface-2) transparent; }
-::-webkit-scrollbar { width: 0.375rem !important; height: 0.375rem !important; }
+::-webkit-scrollbar { width: 6px !important; height: 6px !important; }
 ::-webkit-scrollbar-track { background: transparent !important; }
 ::-webkit-scrollbar-thumb { background: var(--surface-2) !important; border-radius: var(--radius-pill) !important; }
 ::-webkit-scrollbar-thumb:hover { background: var(--fg-subtle) !important; }
@@ -980,7 +1058,6 @@ body:fullscreen #mindful-sidebar, body:-webkit-full-screen #mindful-sidebar { di
         bottom: var(--mindful-library-bottom, 8.2rem) !important;
         transform: translateX(-50%);
     }
-    #mindful-channel-bar { bottom: 8.2rem !important; }
 
     ytd-watch-flexy #player-wide-container.ytd-watch-flexy,
     ytd-watch-flexy #player-theater-container.ytd-watch-flexy,
@@ -1061,6 +1138,43 @@ body:fullscreen #mindful-sidebar, body:-webkit-full-screen #mindful-sidebar { di
 }
 
 /* Phone — single column, bottom nav, bottom-sheet panels */
+/* ══════════════════════════════════════════════════════════════════
+   MIDDLE GROUP — 701–1099px: a narrowed or snapped window, a small laptop.
+   Wide enough for the desktop layout, too narrow for a fixed side panel:
+   a 380px panel leaves a 320–700px player, or covers the video's controls.
+     • The panel floats over the video with a scrim (the player keeps its
+       full width), and the scrim also blocks stray clicks on the picture.
+     • The dock drops its text labels so it fits without sideways scrolling.
+   ══════════════════════════════════════════════════════════════════ */
+@media (min-width: 701px) and (max-width: 1099px) {
+    body:is(.mindful-panel-details, .mindful-panel-recs, .mindful-panel-comments, .mindful-panel-chat, .mindful-panel-ask):not(.mindful-mode-overlay)::after {
+        content: ""; position: fixed; inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: calc(var(--z-panel) - 1);
+        animation: scrim-in var(--dur) var(--ease);
+    }
+    body.mindful-panel-comments:not(.mindful-mode-overlay) ytd-watch-flexy #comments,
+    body.mindful-panel-comments:not(.mindful-mode-overlay) ytd-watch-flexy ytd-comments#comments,
+    body.mindful-panel-recs:not(.mindful-mode-overlay) ytd-watch-flexy #secondary,
+    body.mindful-panel-recs.mindful-recs-inline:not(.mindful-mode-overlay) ytd-watch-flexy #below,
+    body.mindful-panel-details:not(.mindful-mode-overlay) ytd-watch-flexy #above-the-fold,
+    body.mindful-panel-chat:not(.mindful-mode-overlay) ytd-watch-flexy ytd-live-chat-frame#chat,
+    body.mindful-panel-ask:not(.mindful-mode-overlay) ytd-watch-flexy #secondary {
+        width: min(var(--mindful-panel-w), 92vw) !important;
+        box-shadow: -8px 0 32px rgba(0, 0, 0, 0.5) !important;
+    }
+}
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Dock at 701–1000px with a mouse: icons only. Every button keeps its
+   aria-label for screen readers and gets a title for the hover tooltip. */
+@media (pointer: fine) and (min-width: 701px) and (max-width: 1000px) {
+    #mindful-sidebar button::after, #mindful-sidebar a::after { display: none !important; }
+    #mindful-sidebar button, #mindful-sidebar a {
+        min-width: 44px !important; padding: 5px 8px !important;
+    }
+}
+
 @media (max-width: 700px) {
     :root { --sidebar-w: 0px; }
 
@@ -1147,7 +1261,6 @@ body:fullscreen #mindful-sidebar, body:-webkit-full-screen #mindful-sidebar { di
     ytd-search ytd-item-section-renderer #contents { grid-template-columns: 1fr !important; }
     ytd-search ytd-video-renderer ytd-thumbnail img { aspect-ratio: 16/9 !important; }
 
-    #mindful-channel-bar { bottom: 3.75rem !important; }
 }
 
 /* 320px floor — nothing may overflow horizontally */
@@ -1195,266 +1308,6 @@ html:has(:fullscreen) #movie_player,
 html:has(:-webkit-full-screen) #movie_player {
     background: #000 !important;
 }
-
-/* ══════════════════════════════════════════════════════════════════
-   READ MODE — a second, independent watch-page mode. Sits entirely
-   outside the existing .mindful-panel-* / warm-* system: it has its
-   own body class, its own sidebar button, and does not touch
-   openPanel/closePanel/prewarm. Toggled off, the watch page behaves
-   exactly as it did before this mode existed.
-
-   Layout: player docks to a small fixed box top-left (CSS transition
-   on position, not a reflow), left column gets title/meta/description,
-   native #comments scrolls down in the main column, native #secondary
-   (related) is laid out as a horizontal strip at the bottom. Real
-   YouTube elements, just repositioned -- same principle as the
-   existing warm/panel system, not a rebuilt comment/related renderer.
-   ══════════════════════════════════════════════════════════════════ */
-body.mindful-read-mode ytd-watch-flexy #player-container-outer.ytd-watch-flexy,
-body.mindful-read-mode ytd-watch-flexy #player-wide-container.ytd-watch-flexy,
-body.mindful-read-mode ytd-watch-flexy #player-theater-container.ytd-watch-flexy {
-    position: fixed !important;
-    top: var(--sp-5) !important; left: calc(var(--sidebar-w) + var(--sp-6)) !important;
-    width: 21.5rem !important; height: 12.5rem !important;
-    max-width: 21.5rem !important; max-height: 12.5rem !important;
-    border-radius: var(--radius) !important;
-    border: 1px solid var(--border) !important;
-    overflow: hidden !important;
-    z-index: var(--z-nav) !important; /* above #below's --z-panel, so the player always paints on top */
-    transition: top var(--dur) var(--ease), left var(--dur) var(--ease),
-                width var(--dur) var(--ease), height var(--dur) var(--ease) !important;
-}
-body.mindful-read-mode #movie_player { border-radius: var(--radius) !important; }
-
-body.mindful-read-mode ytd-watch-flexy #below {
-    height: auto !important;
-    overflow: visible !important;
-    display: grid !important;
-    /* Read mode's own fixed layout, independent of the page's text
-       direction -- a right-to-left locale (YouTube sets body[dir=rtl]
-       for e.g. Arabic UI/comments) otherwise mirrors which side is
-       "column 1", moving metadata to the right and comments to the
-       left. This mode has one deliberate layout, not a localized one. */
-    direction: ltr !important;
-    grid-template-columns: 21.5rem minmax(0, 1fr) !important;
-    grid-template-rows: minmax(0, 1fr) auto !important;
-    gap: var(--sp-3) var(--sp-8) !important;
-    padding: calc(12.5rem + var(--sp-6)) var(--sp-6) var(--sp-4) calc(var(--sidebar-w) + var(--sp-6)) !important;
-    position: fixed !important; inset: 0 !important;
-    max-width: 100% !important;
-    z-index: var(--z-panel) !important;
-    background: var(--bg) !important;
-}
-/* #below's direct children are YouTube's own generic ".box" wrappers
-   (no stable id), one per section (metadata / comments / related).
-   display:contents removes the wrapper from layout so the grid
-   actually sees ytd-watch-metadata / #comments / #secondary as the
-   grid items -- without this, grid-area on those elements is ignored
-   because they are not direct children of the grid container. */
-body.mindful-read-mode ytd-watch-flexy #below > .box {
-    display: contents !important;
-}
-
-/* Left column: title / channel / description, fixed in place */
-body.mindful-read-mode ytd-watch-flexy ytd-watch-metadata {
-    grid-area: 1 / 1 !important;
-    display: block !important; visibility: visible !important;
-    position: static !important; height: auto !important;
-    max-height: none !important; overflow: visible !important;
-    font-family: var(--sans) !important;
-}
-/* The real title/description live inside #above-the-fold, one level
-   deeper than ytd-watch-metadata itself -- the base stylesheet's cold
-   state sets display:none on it (same element the existing Details
-   panel already has to re-show); Read mode needs the same override. */
-body.mindful-read-mode ytd-watch-flexy #above-the-fold {
-    display: block !important;
-}
-body.mindful-read-mode ytd-watch-flexy #title-row h1,
-body.mindful-read-mode ytd-watch-flexy h1.ytd-watch-metadata {
-    font-family: var(--serif) !important;
-    /* YouTube sets html{font-size:10px} site-wide, so every --fs-*/
-    /* rem token here renders at 62.5% of its usual size -- explicit */
-    /* px, not the shared rem tokens, for Read mode's own typography. */
-    font-size: 22px !important; font-weight: 600 !important;
-    line-height: 1.2 !important; color: var(--fg) !important;
-    margin: 0 0 var(--sp-2) 0 !important;
-}
-/* #top-row carries the channel name + subscribe button + the native
-   sort/notification bell cluster. Show only the channel name -- the
-   subscribe pill and bell are YouTube chrome the wireframe never
-   shows at all, and left unstyled they render in the page's own
-   locale (the "poopy" Arabic subscribe pill this was built to fix). */
-body.mindful-read-mode ytd-watch-flexy #top-row {
-    display: block !important;
-    margin-bottom: var(--sp-3) !important;
-}
-body.mindful-read-mode ytd-watch-flexy #top-row #subscribe-button,
-body.mindful-read-mode ytd-watch-flexy ytd-subscribe-button-renderer,
-body.mindful-read-mode ytd-watch-flexy #owner-sub-count,
-body.mindful-read-mode ytd-watch-flexy #sub-count,
-body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer yt-icon-button,
-body.mindful-read-mode ytd-watch-flexy #middle-row,
-body.mindful-read-mode ytd-watch-flexy ytd-sentiment-bar-renderer,
-body.mindful-read-mode ytd-watch-flexy ytd-menu-renderer,
-body.mindful-read-mode ytd-watch-flexy #info-container {
-    display: none !important;
-}
-body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer #channel-name,
-body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer ytd-channel-name {
-    font-family: var(--sans) !important;
-    font-size: 14px !important;
-    color: var(--accent) !important;
-}
-body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer #avatar,
-body.mindful-read-mode ytd-watch-flexy ytd-video-owner-renderer yt-img-shadow {
-    width: 1.75rem !important; height: 1.75rem !important;
-}
-/* #bottom-row carries view-count/date (keep, restyled as one mono
-   line like the wireframe's "1.2M views · Oct 2 · 12:40") and the
-   description text (keep, restyled below). */
-body.mindful-read-mode ytd-watch-flexy #bottom-row {
-    display: block !important;
-}
-body.mindful-read-mode ytd-watch-flexy #info-text,
-body.mindful-read-mode ytd-watch-flexy yt-formatted-string#info {
-    font-family: var(--mono) !important; font-size: 12px !important;
-    color: var(--fg-muted) !important;
-}
-body.mindful-read-mode ytd-watch-flexy #description,
-body.mindful-read-mode ytd-watch-flexy #description-inner {
-    display: block !important;
-    font-family: var(--sans) !important; font-size: 14px !important;
-    color: var(--fg-muted) !important; line-height: 1.6 !important;
-    margin-top: var(--sp-3) !important;
-}
-
-/* Main column: native comments, scrolling vertically, nothing else.
-   Bottom margin reserves room for the fixed related-strip below it
-   (related lives in a sibling container, not inside #below -- see
-   next rule -- so this column cannot grid-area its way around it). */
-body.mindful-read-mode ytd-watch-flexy #comments,
-body.mindful-read-mode ytd-watch-flexy ytd-comments#comments {
-    grid-area: 1 / 2 !important;
-    position: static !important; left: auto !important;
-    width: 100% !important; height: 100% !important;
-    overflow-y: auto !important; overflow-x: hidden !important;
-    visibility: visible !important; pointer-events: auto !important;
-    clip: auto !important; clip-path: none !important; opacity: 1 !important;
-    min-height: 0 !important;
-    margin-bottom: 14rem !important;
-}
-/* Comments header: keep the count, drop the sort-by control and the
-   "create comment" composer row -- the wireframe's header is just
-   "Comments 1,284", nothing else. */
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer {
-    display: flex !important; align-items: baseline !important; gap: var(--sp-2) !important;
-    padding-bottom: var(--sp-2) !important; margin-bottom: var(--sp-3) !important;
-    border-bottom: 1px solid var(--border) !important;
-    font-family: var(--serif) !important;
-}
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #count {
-    font-family: var(--serif) !important; font-size: 17px !important;
-    font-weight: 600 !important; color: var(--fg) !important;
-}
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer yt-sort-filter-sub-menu-renderer,
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #sort-menu,
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #simple-box,
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #red-commenting-div,
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #alert,
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #paused-comments-message,
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #backstage-post-dialog,
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #post-stream-filter,
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #zero-state-message,
-body.mindful-read-mode ytd-watch-flexy ytd-comments-header-renderer #scheduling-zero-state-message {
-    display: none !important;
-}
-/* Each comment: author name + text, nothing else -- no avatar, no
-   like/dislike icon row, no pinned/hearted badges. The wireframe's
-   list is "username  text", one line of metadata, full stop. */
-body.mindful-read-mode ytd-watch-flexy ytd-comment-thread-renderer {
-    display: block !important;
-    padding: var(--sp-3) 0 !important;
-    border-bottom: 1px solid var(--border) !important;
-}
-body.mindful-read-mode ytd-watch-flexy #author-thumbnail,
-body.mindful-read-mode ytd-watch-flexy #pinned-comment-badge,
-body.mindful-read-mode ytd-watch-flexy #linked-comment-badge,
-body.mindful-read-mode ytd-watch-flexy ytd-comment-engagement-bar,
-body.mindful-read-mode ytd-watch-flexy #action-buttons,
-body.mindful-read-mode ytd-watch-flexy #vote-count-middle,
-body.mindful-read-mode ytd-watch-flexy #creator-heart,
-body.mindful-read-mode ytd-watch-flexy #reply-button-end {
-    display: none !important;
-}
-body.mindful-read-mode ytd-watch-flexy #header-author {
-    display: inline-flex !important; gap: var(--sp-2) !important;
-    font-family: var(--sans) !important; font-size: 14px !important;
-}
-body.mindful-read-mode ytd-watch-flexy #author-text {
-    color: var(--accent) !important; font-weight: 500 !important;
-}
-body.mindful-read-mode ytd-watch-flexy #content-text,
-body.mindful-read-mode ytd-watch-flexy #expander-contents {
-    font-family: var(--sans) !important; font-size: 14px !important;
-    color: var(--fg-muted) !important; line-height: 1.6 !important;
-    margin-top: var(--sp-1) !important;
-}
-
-/* Bottom strip: native related. #secondary/#related is NOT a descendant
-   of #below (it lives under the page's own #columns -> #secondary
-   sibling tree), so it cannot participate in #below's grid -- it gets
-   its own fixed position instead, the same strategy already used for
-   the player box above. */
-body.mindful-read-mode ytd-watch-flexy #secondary,
-body.mindful-read-mode ytd-watch-flexy #secondary-inner,
-body.mindful-read-mode ytd-watch-flexy #related,
-body.mindful-read-mode ytd-watch-flexy ytd-watch-next-secondary-results-renderer {
-    position: fixed !important;
-    left: calc(var(--sidebar-w) + var(--sp-6)) !important;
-    right: var(--sp-6) !important;
-    bottom: var(--sp-4) !important;
-    top: auto !important;
-    width: auto !important; height: 12rem !important; max-height: 12rem !important;
-    overflow-y: hidden !important; overflow-x: auto !important;
-    visibility: visible !important; pointer-events: auto !important;
-    clip: auto !important; clip-path: none !important; opacity: 1 !important;
-    display: flex !important; flex-wrap: nowrap !important;
-    gap: var(--sp-4) !important;
-    border-top: 1px solid var(--border) !important;
-    padding-top: var(--sp-3) !important;
-    background: var(--bg) !important;
-    z-index: var(--z-panel) !important;
-    scroll-snap-type: x proximity !important;
-}
-/* Related cards render as yt-lockup-view-model (the same ViewModel
-   migration already handled for home-feed cards elsewhere in this
-   file) -- not ytd-compact-video-renderer, which no longer exists
-   in current markup and left these cards completely unstyled. */
-body.mindful-read-mode ytd-watch-flexy #related yt-lockup-view-model {
-    flex: 0 0 auto !important;
-    width: 11rem !important;
-    scroll-snap-align: start !important;
-}
-body.mindful-read-mode ytd-watch-flexy #related .ytLockupMetadataViewModelAvatar,
-body.mindful-read-mode ytd-watch-flexy #related .ytThumbnailOverlayBadgeViewModelHost,
-body.mindful-read-mode ytd-watch-flexy #related ytd-menu-renderer {
-    display: none !important;
-}
-body.mindful-read-mode ytd-watch-flexy #related .ytLockupMetadataViewModelTitle {
-    font-family: var(--serif) !important; font-size: 13px !important;
-    font-weight: 500 !important; color: var(--fg) !important;
-    line-height: 1.3 !important;
-    display: -webkit-box !important; -webkit-line-clamp: 2 !important;
-    -webkit-box-orient: vertical !important; overflow: hidden !important;
-}
-body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetadataText {
-    font-family: var(--mono) !important; font-size: 11px !important;
-    color: var(--fg-subtle) !important;
-}
-
-/* The toggle button on the sidebar, matching the existing icon style */
-#mindful-sidebar button[aria-label="Read"].active { color: var(--accent) !important; }
 `;
 
 
@@ -1480,7 +1333,23 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
     };
 
     const isWatch = () => location.pathname === "/watch";
-    const isLive  = () => !!document.querySelector("ytd-live-chat-frame#chat, .ytp-live-badge[disabled], .ytp-live");
+    // ytd-watch-flexy carries live-chat-present-and-expanded, a boolean
+    // Polymer property YouTube itself keeps in sync per video — reliable
+    // across SPA watch-to-watch navigation, unlike matching player/badge
+    // classes that can briefly reflect the previous video's state. Verified
+    // live: present on an actual stream, absent on every regular upload
+    // tested (including navigating directly from the stream to one of
+    // them). Falls back to the old heuristic only if the element itself
+    // is missing, which shouldn't happen on a watch page.
+    const isLive  = () => {
+        const flexy = document.querySelector("ytd-watch-flexy");
+        if (flexy) return flexy.hasAttribute("live-chat-present-and-expanded");
+        return !!document.querySelector("ytd-live-chat-frame#chat, .ytp-live-badge[disabled], .ytp-live");
+    };
+    // YouTube only shows "Ask" on some videos (and not when signed out). No
+    // separate sign-in check is needed — when signed out the button is
+    // simply absent, and this already reads "absent" as "don't show ours".
+    const hasAsk = () => !!document.querySelector('ytd-watch-flexy #actions button[aria-label="Ask"]');
 
     // ── Inject CSS (so it works without separate .user.css install) ──
     function injectCSS() {
@@ -1500,67 +1369,153 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         return t === "input" || t === "textarea" || a.isContentEditable;
     }
 
-    // ── Stats injection (for details panel) ──
-    function injectStats() {
-        document.getElementById("mindful-stats")?.remove();
-        document.getElementById("mindful-title-inject")?.remove();
-        document.getElementById("mindful-description-inject")?.remove();
-        const get = s => document.querySelector(s)?.textContent?.trim() || "";
-        const title = get("ytd-watch-flexy h1.ytd-watch-metadata yt-formatted-string")
-                   || get("ytd-watch-flexy #title h1 yt-formatted-string") || get("ytd-watch-flexy #title");
-        const channelNode = document.querySelector("ytd-watch-flexy ytd-channel-name a, ytd-watch-flexy #channel-name a");
-        const channel = channelNode?.textContent?.trim() || "";
-        const channelUrl = channelNode?.href ? new URL(channelNode.href, location.origin) : null;
-        const channelHref = channelUrl?.origin === location.origin ? channelUrl.href : "";
-        const subscribers = get("ytd-watch-flexy #owner-sub-count")
-                         || get("ytd-watch-flexy #subscriber-count");
-        const info = get("ytd-watch-flexy #info-container yt-formatted-string#info");
-        let likes = "";
-        const lb = document.querySelector("ytd-watch-flexy like-button-view-model button, ytd-watch-flexy button[aria-label*='like' i]");
-        if (lb) { const m = (lb.getAttribute("aria-label") || "").match(/([\d,]+)/); likes = m ? m[1] : ""; }
-        const description = get("ytd-watch-flexy #attributed-snippet-text")
-                         || get("ytd-watch-flexy #plain-snippet-text");
+    // ── Description rendering ──
+    // YouTube's description is a yt-attributed-string holding real links
+    // (chapters, @mentions, hashtags, URLs). Copying it with textContent
+    // flattened all of that to dead text, so rebuild it node by node.
+    // Everything is created with createElement/textContent: YouTube
+    // enforces Trusted Types, so innerHTML is not an option.
 
-        const container = document.querySelector("ytd-watch-flexy #above-the-fold");
-        if (!container) return;
-        if (title) {
-            const el = document.createElement("div"); el.id = "mindful-title-inject";
-            const t = document.createElement("div");
-            Object.assign(t.style, { fontSize:"14px", fontWeight:"bold", color:C.fg, marginBottom:"4px" });
-            t.textContent = title;
-            el.appendChild(t);
-            if (channel) {
-                const ch = document.createElement(channelHref ? "a" : "span");
-                ch.className = "mindful-channel-link";
-                ch.textContent = channel;
-                if (channelHref) {
-                    ch.href = channelHref;
-                    ch.setAttribute("aria-label", `View ${channel} channel`);
-                }
-                el.appendChild(ch);
-                if (subscribers) {
-                    const subCount = document.createElement("span");
-                    subCount.className = "mindful-subscriber-count";
-                    subCount.textContent = subscribers;
-                    el.appendChild(subCount);
-                }
+    // Resolve an href to something safe to render, or null to drop the link.
+    // Unwraps youtube.com/redirect?q=<url> so the visible target is the real one.
+    function safeLinkTarget(rawHref, base) {
+        let u;
+        try { u = new URL(rawHref, base); } catch (_) { return null; }
+        if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+        if (/(^|\.)youtube\.com$/.test(u.hostname) && u.pathname === "/redirect") {
+            const q = u.searchParams.get("q");
+            if (!q) return null;
+            try {
+                const inner = new URL(q);
+                if (inner.protocol !== "https:" && inner.protocol !== "http:") return null;
+                u = inner;
+            } catch (_) { return null; }
+        }
+        return u;
+    }
+
+    // Seconds for a /watch?t=… link on the current video, else null.
+    function timestampSeconds(u, currentVideoId) {
+        if (u.pathname !== "/watch" || u.searchParams.get("v") !== currentVideoId) return null;
+        const t = u.searchParams.get("t");
+        if (!t) return null;
+        if (/^\d+$/.test(t)) return +t;
+        const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+        return m && (m[1] || m[2] || m[3]) ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : null;
+    }
+
+    // Split plain text into text / url segments. Used when YouTube gives us
+    // no link markup (plain-snippet fallback). Trailing punctuation is not
+    // part of the URL.
+    function splitUrls(text) {
+        const out = [];
+        const re = /https?:\/\/[^\s<>"']+/g;
+        let last = 0, m;
+        while ((m = re.exec(text))) {
+            let url = m[0];
+            const trail = url.match(/[.,;:!?)\]}'"]+$/);
+            if (trail) url = url.slice(0, -trail[0].length);
+            if (m.index > last) out.push({ type: "text", value: text.slice(last, m.index) });
+            out.push({ type: "url", value: url });
+            last = m.index + url.length;
+            re.lastIndex = last;
+        }
+        if (last < text.length) out.push({ type: "text", value: text.slice(last) });
+        return out;
+    }
+
+    function seekTo(seconds) {
+        const v = document.querySelector("video.html5-main-video") || document.querySelector("video");
+        if (v) { v.currentTime = seconds; v.play?.(); }
+    }
+
+    function makeDescriptionLink(label, srcAnchor) {
+        const raw = srcAnchor?.getAttribute("href") || "";
+        const target = safeLinkTarget(raw, location.href);
+        if (!target) return document.createTextNode(label);
+        const a = document.createElement("a");
+        a.className = "mindful-desc-link";
+        a.textContent = label;
+        const videoId = new URLSearchParams(location.search).get("v");
+        const secs = target.origin === location.origin ? timestampSeconds(target, videoId) : null;
+        if (secs !== null) {
+            a.href = target.href;
+            a.classList.add("mindful-desc-time");
+            a.addEventListener("click", e => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault(); seekTo(secs);
+            });
+        } else if (target.origin === location.origin) {
+            a.href = target.href;
+            // Let YouTube's own router handle the click so the page does not reload.
+            a.addEventListener("click", e => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (srcAnchor?.isConnected) { e.preventDefault(); srcAnchor.click(); }
+            });
+        } else {
+            a.href = target.href;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer nofollow";
+        }
+        return a;
+    }
+
+    // Copy a yt-attributed-string into `into`, keeping text, line breaks and links.
+    function copyDescriptionNodes(src, into) {
+        src.childNodes.forEach(n => {
+            if (n.nodeType === 3) { into.appendChild(document.createTextNode(n.nodeValue)); return; }
+            if (n.nodeType !== 1) return;
+            const tag = n.tagName.toLowerCase();
+            if (tag === "br") { into.appendChild(document.createElement("br")); return; }
+            if (tag === "img") { if (n.alt) into.appendChild(document.createTextNode(n.alt)); return; }
+            if (tag === "a") {
+                // YouTube pads link text with the whitespace around its icons;
+                // keep that outside the link so the underline fits the words.
+                const [, lead, label, trail] = n.textContent.match(/^(\s*)([\s\S]*?)(\s*)$/);
+                if (lead) into.appendChild(document.createTextNode(lead));
+                into.appendChild(label ? makeDescriptionLink(label, n) : document.createTextNode(""));
+                if (trail) into.appendChild(document.createTextNode(trail));
+                return;
             }
-            container.insertBefore(el, container.firstChild);
+            copyDescriptionNodes(n, into);
+        });
+    }
+
+    function buildDescription(root, plain) {
+        const desc = document.createElement("div");
+        desc.id = "mindful-description-inject";
+        if (root && root.querySelector("a")) {
+            copyDescriptionNodes(root, desc);
+        } else {
+            // No link markup from YouTube: link bare URLs ourselves.
+            splitUrls(plain).forEach(seg => {
+                if (seg.type === "url") {
+                    const a = makeDescriptionLink(seg.value, { getAttribute: () => seg.value });
+                    desc.appendChild(a);
+                } else desc.appendChild(document.createTextNode(seg.value));
+            });
         }
-        const bar = document.createElement("div"); bar.id = "mindful-stats";
-        const addStat = (text, color) => { const s = document.createElement("span"); s.style.color = color; s.textContent = text; bar.appendChild(s); };
-        const addDot = () => { const s = document.createElement("span"); s.style.color = C.fgDark; s.textContent = " · "; bar.appendChild(s); };
-        if (info) { addStat(info, C.cyan); }
-        if (likes) { if (info) addDot(); addStat(likes + " likes", C.green); }
-        if (!info && !likes) addStat("stats unavailable", C.fgDim);
-        const ref = document.getElementById("mindful-title-inject");
-        if (ref) ref.after(bar); else container.insertBefore(bar, container.firstChild);
-        if (description) {
-            const desc = document.createElement("div");
-            desc.id = "mindful-description-inject";
-            desc.textContent = description;
-            bar.after(desc);
-        }
+        return desc;
+    }
+
+    // ── Details panel ──
+    // Earlier versions hid #title-row/#top-row and rebuilt the title,
+    // channel link and view/like counts from scratch — losing the real
+    // Subscribe button, Like/Dislike, Share and Save along the way, and
+    // breaking outright when YouTube switched the view-count markup to an
+    // animated rolling-digit widget. Those rows are native YouTube UI now
+    // (restyled in CSS, not rebuilt); this only adds back the one thing
+    // that's genuinely missing — a description with working links.
+    function injectStats() {
+        document.getElementById("mindful-description-inject")?.remove();
+        const descRoot = document.querySelector("ytd-watch-flexy #attributed-snippet-text")
+                      || document.querySelector("ytd-watch-flexy #plain-snippet-text");
+        const description = descRoot?.textContent?.trim() || "";
+        if (!description) return;
+        const anchor = document.querySelector("ytd-watch-flexy #top-row")
+                    || document.querySelector("ytd-watch-flexy #title-row");
+        if (!anchor) return;
+        anchor.after(buildDescription(descRoot, description));
     }
 
     // ── Empty-home greeting ──
@@ -1576,7 +1531,11 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
     }
     function injectGreeting() {
         const onHome = document.querySelector('ytd-browse[page-subtype="home"]');
-        const nudge = document.querySelector('ytd-browse[page-subtype="home"] ytd-rich-section-renderer');
+        // ytd-rich-section-renderer also wraps the Shorts shelf (hidden
+        // elsewhere by [is-shorts]), which is not the empty-feed nudge —
+        // exclude it so the greeting doesn't appear on a populated feed.
+        const nudge = [...document.querySelectorAll('ytd-browse[page-subtype="home"] ytd-rich-section-renderer')]
+            .find(s => !s.querySelector("[is-shorts]"));
         const existing = document.getElementById("mindful-greeting");
         if (!onHome || !nudge) { existing?.remove(); return; }
         if (existing) return;
@@ -1685,10 +1644,39 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         syncInert();
     }
 
+    // ── Ask panel — a native engagement panel, not a CSS-only toggle.
+    // YouTube's own click handler on the "Ask" button is what actually
+    // expands it; our dock button proxies that click, then CSS repositions
+    // the resulting panel into our dock slot. Closing proxies the panel's
+    // own Close button, so YouTube's internal state (EXPANDED/HIDDEN) stays
+    // in sync with what we show — otherwise reopening via our dock could
+    // find it already marked expanded internally and no-op.
+    function getAskPanel() {
+        return document.querySelector('ytd-engagement-panel-section-list-renderer[target-id="PAyouchat"]');
+    }
+    let askProxyClick = false;
+    let askCloseProxyClick = false;
+    function openAskPanel() {
+        const panel = getAskPanel();
+        if (panel?.getAttribute("visibility") === "ENGAGEMENT_PANEL_VISIBILITY_EXPANDED") return;
+        askProxyClick = true;
+        document.querySelector('ytd-watch-flexy #actions button[aria-label="Ask"]')?.click();
+        askProxyClick = false;
+    }
+    function closeAskPanel() {
+        const panel = getAskPanel();
+        if (panel?.getAttribute("visibility") !== "ENGAGEMENT_PANEL_VISIBILITY_EXPANDED") return;
+        askCloseProxyClick = true;
+        panel.querySelector('button[aria-label="Close"]')?.click();
+        askCloseProxyClick = false;
+    }
+
     // ── Panels — toggle body classes, CSS does the rest ──
     function openPanel(name) {
         if (state.panelOpen) closePanel();
         if (name === "chat" && !isLive()) return;
+        if (name === "ask" && !hasAsk()) return;
+        if (name === "ask") openAskPanel();
         // Warm-on-demand: if the timer hasn't fired yet, warming first means
         // the panel is already laid out when the open class lands.
         warmPanel(name);
@@ -1696,6 +1684,13 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         // panelOpen must be set before syncRecsLayout, which re-asserts inert on every other warm panel.
         state.panelOpen = name;
         if (warmClasses[name]) setInert(name, false);
+        // Chat and Ask both render inside #secondary (recs's warm root),
+        // which recs may have marked inert while merely prewarmed in the
+        // background. inert disables the whole subtree regardless of a
+        // descendant's own pointer-events, so a click here would silently
+        // fall through to the player. Neither has its own warm class, so
+        // nothing else clears this.
+        if (name === "chat" || name === "ask") setInert("recs", false);
         if (name === "recs") syncRecsLayout();
         document.body.classList.add(panelClasses[name]);
         if (name === "chat") WARMABLE.forEach(n => { if (isWarm(n)) setInert(n, true); });
@@ -1710,69 +1705,19 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         document.body.classList.remove(panelClasses[name]);
         // Back to warm: invisible again, so re-block focus.
         if (warmClasses[name] && isWarm(name)) setInert(name, true);
+        // Restore #secondary's inert state to match recs's own warm status
+        // now that chat/ask are done borrowing it.
+        if ((name === "chat" || name === "ask") && isWarm("recs")) setInert("recs", true);
         if (name === "details") {
-            document.getElementById("mindful-stats")?.remove();
-            document.getElementById("mindful-title-inject")?.remove();
             document.getElementById("mindful-description-inject")?.remove();
         }
+        if (name === "ask") closeAskPanel();
         state.panelOpen = null;
         if (name === "chat") syncInert();
         updateSidebar();
     }
 
     function togglePanel(name) { state.panelOpen === name ? closePanel() : openPanel(name); }
-
-    // ── Read mode ──
-    // A second, independent watch-page mode (see the CSS block of the
-    // same name). Does not call openPanel/closePanel/prewarm, and does
-    // not read or write state.panelOpen -- the two systems are unaware
-    // of each other by design. Closing a prewarm panel first avoids the
-    // two layouts fighting over the same #comments/#secondary nodes.
-    //
-    // One real conflict does cross the boundary: if comments/recs/details
-    // are already WARM (prewarmed but not open), the warm CSS rule
-    // (`.mindful-warm-X:not(.mindful-panel-X)`) paints them at
-    // z-index:-1/opacity:0 -- and that selector wins over the read-mode
-    // rule's specificity regardless of source order. Read mode visually
-    // takes over those same elements, so it must suspend the warm-hidden
-    // classes (not the warm STATE, which stays true) and lift `inert`
-    // while open, restoring both on close.
-    let readModeOn = false;
-    let readModeSuspendedWarm = [];
-    function toggleReadMode() {
-        readModeOn = !readModeOn;
-        if (readModeOn && state.panelOpen) closePanel();
-        document.body.classList.toggle("mindful-read-mode", readModeOn);
-        sidebarBtns.read?.classList.toggle("active", readModeOn);
-        if (readModeOn) {
-            readModeSuspendedWarm = WARMABLE.filter(name => isWarm(name) && document.body.classList.contains(warmClasses[name]));
-            readModeSuspendedWarm.forEach(name => {
-                document.body.classList.remove(warmClasses[name]);
-                setInert(name, false);
-            });
-            // Comments/related are native YouTube elements repositioned by
-            // CSS; nudge related's internal measurement once it has the
-            // new geometry, same trick used for the existing recs panel.
-            setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
-        } else {
-            readModeSuspendedWarm.forEach(name => {
-                document.body.classList.add(warmClasses[name]);
-                setInert(name, true);
-            });
-            readModeSuspendedWarm = [];
-        }
-    }
-    function closeReadMode() {
-        if (!readModeOn) return;
-        readModeOn = false;
-        document.body.classList.remove("mindful-read-mode");
-        sidebarBtns.read?.classList.remove("active");
-        readModeSuspendedWarm.forEach(name => {
-            document.body.classList.add(warmClasses[name]);
-            setInert(name, true);
-        });
-        readModeSuspendedWarm = [];
-    }
 
     // ── Search overlay ──
     let searchEl, searchInput, suggestEl, suggestTimer;
@@ -1828,17 +1773,25 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         document.body.appendChild(searchEl);
     }
 
+    // YouTube's own autocomplete calls this same-origin path, so no
+    // cross-origin request (and the GM_xmlhttpRequest it needs) is
+    // required at all. The old cross-origin suggestqueries-clients6
+    // domain hit CORS — GM_xmlhttpRequest should bypass that, but
+    // reliably didn't under this Tampermonkey build, leaving every
+    // search silently suggestion-less. The response is JSONP
+    // (window.google.ac.h([...])), not plain JSON.
     function fetchSuggest(q) {
         if (!q) { while(suggestEl.firstChild) suggestEl.removeChild(suggestEl.firstChild); suggestEl.style.display = "none"; return; }
-        if (typeof GM_xmlhttpRequest !== "undefined") {
-            GM_xmlhttpRequest({
-                method: "GET",
-                url: "https://suggestqueries-clients6.youtube.com/complete/search?client=firefox&ds=yt&q=" + encodeURIComponent(q),
-                onload: function(res) {
-                    try { const d = JSON.parse(res.responseText); if (d && d[1]) renderSuggest(d[1], q); } catch(e) {}
-                }
-            });
-        }
+        const myQuery = q;
+        fetch(location.origin + "/complete/search?client=youtube&ds=yt&q=" + encodeURIComponent(q))
+            .then(res => res.text())
+            .then(text => {
+                if (myQuery !== searchInput.value.trim()) return; // a newer query already landed
+                const body = text.slice(text.indexOf("(") + 1, text.lastIndexOf(")"));
+                const d = JSON.parse(body);
+                if (d && d[1]) renderSuggest(d[1], myQuery);
+            })
+            .catch(() => {});
     }
 
     function renderSuggest(items, q) {
@@ -1934,7 +1887,7 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         box.setAttribute("aria-modal", "true");
         box.setAttribute("aria-labelledby", "mindful-settings-title");
         box.tabIndex = -1; // focusable as the dialog's initial focus target, not part of the tab order
-        const titleEl = el("div", "font-size:13px;color:"+C.accent+";border-bottom:1px solid "+C.border+";padding-bottom:8px;margin-bottom:16px;font-weight:bold", "⚙ Mindful Settings");
+        const titleEl = el("div", "font-size:13px;color:"+C.accent+";border-bottom:1px solid "+C.border+";padding-bottom:8px;margin-bottom:16px;font-weight:bold", "Mindful Settings");
         titleEl.id = "mindful-settings-title";
         box.appendChild(titleEl);
 
@@ -2116,18 +2069,32 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         libraryEl.querySelector("button")?.focus();
     }
 
+    const LIBRARY_ROUTES = [
+        ["Subscriptions", "subs", "/feed/subscriptions"],
+        ["History", "history", "/feed/history"],
+        ["Watch Later", "watchlater", "/playlist?list=WL"],
+        ["Playlists", "playlist", "/feed/playlists"],
+    ];
+    const libraryItems = [];
+
+    // True when the current URL is `href`: same path, and every query
+    // param in `href` present with the same value (so /playlist?list=WL
+    // matches Watch Later but not any other playlist).
+    function routeMatches(href) {
+        const u = new URL(href, location.href);
+        if (u.pathname !== location.pathname) return false;
+        const cur = new URLSearchParams(location.search);
+        for (const [k, v] of u.searchParams) if (cur.get(k) !== v) return false;
+        return true;
+    }
+
     function buildLibraryMenu() {
         libraryEl = document.createElement("div");
         libraryEl.id = "mindful-library";
         libraryEl.setAttribute("role", "menu");
         libraryEl.setAttribute("aria-label", "Library");
 
-        [
-            ["Subscriptions", "subs", "/feed/subscriptions"],
-            ["History", "history", "/feed/history"],
-            ["Watch Later", "watchlater", "/playlist?list=WL"],
-            ["Playlists", "playlist", "/feed/playlists"],
-        ].forEach(([label, icon, path]) => {
+        LIBRARY_ROUTES.forEach(([label, icon, path]) => {
             // Real <a href> so a middle-click or ctrl/cmd-click opens the
             // destination in a new tab, like Home above.
             const button = document.createElement("a");
@@ -2141,6 +2108,7 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
                 location.assign(path);
             });
             libraryEl.appendChild(button);
+            libraryItems.push([button, path]);
         });
 
         document.body.appendChild(libraryEl);
@@ -2170,7 +2138,7 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         recs:    "M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z",
         comments:"M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z",
         chat:    "M12 2C6.48 2 2 6.48 2 12c0 1.54.36 2.98.97 4.29L2 22l5.71-.97A9.96 9.96 0 0012 22c5.52 0 10-4.48 10-10S17.52 2 12 2z",
-        read:    "M12 6.5C10.3 5.2 7.9 4.5 5.5 4.5c-1 0-2 .1-3 .4v12.6c1-.3 2-.4 3-.4 2.4 0 4.8.7 6.5 2 1.7-1.3 4.1-2 6.5-2 1 0 2 .1 3 .4V4.9c-1-.3-2-.4-3-.4-2.4 0-4.8.7-6.5 2zm0 2.3v10.8",
+        ask:     "M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 10.9 13 11.5 13 13h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z",
         settings:"M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 00-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1115.6 12 3.6 3.6 0 0112 15.6z",
         history: "M13 3a9 9 0 00-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7a6.98 6.98 0 01-4.95-2.05l-1.41 1.41A8.96 8.96 0 0013 21a9 9 0 000-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
         watchlater:"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z",
@@ -2191,7 +2159,7 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
             { id:"recs",     icon:"recs",     label:"Related",         action: () => isWatch() && togglePanel("recs") },
             { id:"comments", icon:"comments", label:"Comments",        action: () => isWatch() && togglePanel("comments") },
             { id:"chat",     icon:"chat",     label:"Live Chat",       action: () => isWatch() && isLive() && togglePanel("chat") },
-            { id:"read",     icon:"read",     label:"Read",            action: () => isWatch() && toggleReadMode() },
+            { id:"ask",      icon:"ask",      label:"Ask",             action: () => isWatch() && hasAsk() && togglePanel("ask") },
             "sep",
             { id:"library", icon:"library", label:"Library", action: toggleLibrary },
             "sep",
@@ -2206,6 +2174,7 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
             const b = document.createElement(item.href ? "a" : "button");
             if (item.href) b.href = item.href;
             b.setAttribute("aria-label", item.label);
+            b.title = item.label; // the middle-group dock shows icons only
             if (item.id === "library") {
                 b.setAttribute("aria-haspopup", "menu");
                 b.setAttribute("aria-expanded", "false");
@@ -2232,6 +2201,7 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         // Notification bell — our own SVG button that clicks the hidden YT one
         const bellBtn = document.createElement("button");
         bellBtn.setAttribute("aria-label", "Notifications");
+        bellBtn.title = "Notifications";
         bellBtn.dataset.proxy = "bell";
         bellBtn.appendChild(ico(ICONS.bell || "M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"));
         bellBtn.addEventListener("click", e => {
@@ -2243,6 +2213,7 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         // Profile avatar — our own button that clicks the hidden YT one
         const avatarBtn = document.createElement("button");
         avatarBtn.setAttribute("aria-label", "Account");
+        avatarBtn.title = "Account";
         avatarBtn.dataset.proxy = "avatar";
         // Try to grab the actual avatar image src
         const avatarImg = document.querySelector("ytd-topbar-menu-button-renderer #avatar-btn img");
@@ -2276,24 +2247,49 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
         document.documentElement.classList.toggle("mindful-watch-page", w);
         const phone = window.innerWidth <= 700;
         const desktopDock = window.innerWidth > 700 && (window.matchMedia?.("(pointer: fine)").matches ?? false);
-        ["details","recs","comments"].forEach(id => {
+        ["details","recs"].forEach(id => {
             sidebarBtns[id].disabled = !w;
             // aria-hidden dot marks prewarmed panels — content is already loaded
             sidebarBtns[id].dataset.warm = (w && isWarm(id)) ? "ready" : "";
         });
+        // YouTube doesn't render comments on a live broadcast — clicking
+        // through shows a genuinely empty panel, not a "disabled" message.
+        // Comments return once the stream ends and becomes a recording.
+        sidebarBtns.comments.disabled = !w || isLive();
+        sidebarBtns.comments.dataset.warm = (w && !isLive() && isWarm("comments")) ? "ready" : "";
         sidebarBtns.chat.disabled = !w || !isLive();
+        sidebarBtns.ask.disabled = !w || !hasAsk();
         ["details", "recs", "comments"].forEach(id => {
             sidebarBtns[id].style.display = desktopDock && !w ? "none" : "";
         });
         sidebarBtns.chat.style.display = desktopDock && (!w || !isLive()) ? "none" : "";
+        // Ask isn't on every video (and is absent when signed out) — hide it
+        // rather than show a permanently-disabled button for a feature that
+        // may never appear on this video.
+        sidebarBtns.ask.style.display = desktopDock && (!w || !hasAsk()) ? "none" : "";
         const separators = sidebar.querySelectorAll(".sep");
         if (separators[1]) separators[1].style.display = desktopDock && !w ? "none" : "";
-        sidebarBtns.read.disabled = !w;
         PANELS.forEach(id => {
             const on = state.panelOpen === id;
             sidebarBtns[id].classList.toggle("active", on);
             sidebarBtns[id].setAttribute("aria-pressed", String(on));
         });
+        // Current-page destinations. Panels above are toggles (aria-pressed);
+        // these are navigation, so they get aria-current="page".
+        const markCurrent = (el, on) => {
+            if (!el) return;
+            el.classList.toggle("active", on);
+            if (on) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
+        };
+        markCurrent(sidebarBtns.home, location.pathname === "/");
+        markCurrent(sidebarBtns.search, location.pathname === "/results");
+        let inLibrary = false;
+        libraryItems.forEach(([el, path]) => {
+            const on = routeMatches(path);
+            inLibrary = inLibrary || on;
+            if (on) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
+        });
+        sidebarBtns.library?.classList.toggle("active", inLibrary);
         // On phone, only show essential buttons in bottom bar
         const phoneHide = ["back"];
         phoneHide.forEach(id => { if (sidebarBtns[id]) sidebarBtns[id].style.display = phone ? "none" : ""; });
@@ -2306,7 +2302,6 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
             if (libraryEl?.classList.contains("open")) { closeLibrary(); return; }
             if (settingsEl.style.display === "flex") { closeSettings(); return; }
             if (searchEl.classList.contains("open")) { closeSearch(); return; }
-            if (readModeOn) { closeReadMode(); return; }
             if (state.panelOpen) { closePanel(); return; }
         }
         if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -2318,49 +2313,30 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
     }
 
     // ── Channel tab bar ──
-    const isChannel = () => /^\/((@|channel\/|c\/|user\/).+)/.test(location.pathname);
-    let channelBar;
 
-    function clickTab(title) {
-        for (const t of document.querySelectorAll("yt-tab-shape")) {
-            const name = (t.getAttribute("tab-title") || t.textContent || "").trim();
-            if (name.toLowerCase() === title.toLowerCase()) {
-                const btn = t.querySelector(".yt-tab-shape__tab, [role='tab']") || t;
-                btn.click(); return;
-            }
-        }
-    }
-
-    function buildChannelBar() {
-        if (channelBar) { channelBar.remove(); channelBar = null; }
-        if (!isChannel()) return;
-
-        channelBar = document.createElement("div");
-        channelBar.id = "mindful-channel-bar";
-        channelBar.style.cssText = "position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:99998;display:flex;gap:2px;background:"+C.bgDark+";border:1px solid "+C.border+";padding:4px 6px;font-family:\"JetBrains Mono\",monospace;font-size:11px;";
-
-        ["Videos","Playlists","Live","Home"].forEach(name => {
-            const b = document.createElement("button");
-            b.textContent = name;
-            b.style.cssText = "background:none;border:1px solid transparent;color:"+C.fgDim+";font-family:inherit;font-size:11px;padding:5px 12px;cursor:pointer;";
-            b.addEventListener("mouseenter", () => { b.style.color = C.fg; b.style.borderColor = C.border; });
-            b.addEventListener("mouseleave", () => { b.style.color = C.fgDim; b.style.borderColor = "transparent"; });
-            b.addEventListener("click", e => { e.preventDefault(); clickTab(name); });
-            channelBar.appendChild(b);
-        });
-
-        document.body.appendChild(channelBar);
+    // YouTube stamps live-chat-present-and-expanded on ytd-watch-flexy a moment
+    // after navigation finishes. Prewarm's timers used to call updateSidebar
+    // late enough to notice it by accident; with prewarm off nothing did, and
+    // the Chat button stayed disabled on a live stream. Watching only that one
+    // attribute is cheap and does not depend on prewarm.
+    let liveAttrObserver = null, liveAttrTarget = null;
+    function watchLiveAttr() {
+        const flexy = document.querySelector("ytd-watch-flexy");
+        if (!flexy || flexy === liveAttrTarget) return;
+        liveAttrObserver?.disconnect();
+        liveAttrTarget = flexy;
+        liveAttrObserver = new MutationObserver(updateSidebar);
+        liveAttrObserver.observe(flexy, { attributes: true, attributeFilter: ["live-chat-present-and-expanded"] });
     }
 
     // ── SPA nav ──
     function onNav() {
+        watchLiveAttr();
         closeLibrary();
         if (state.panelOpen) closePanel();
         if (searchEl?.classList.contains("open")) closeSearch();
-        closeReadMode();
         clearWarm();
         updateSidebar();
-        buildChannelBar();
         scheduleWarm();
         injectGreeting();
         setTimeout(injectGreeting, 600);
@@ -2392,6 +2368,37 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
             }, true);
         }
 
+        // In the middle group an open panel floats over a scrim (body::after),
+        // and a click on a pseudo-element is delivered to <body> itself.
+        document.addEventListener("click", e => {
+            if (e.target !== document.body || !state.panelOpen) return;
+            if (window.matchMedia?.("(min-width: 701px) and (max-width: 1099px)").matches) closePanel();
+        });
+
+        // The native "Ask" button is visible in the restyled Details
+        // actions row (next to Subscribe/Like/Dislike/Share). Clicking it
+        // there opens YouTube's own engagement panel, but that panel lives
+        // in #secondary, which our CSS only exposes for .mindful-panel-ask —
+        // so a click from inside Details expanded it invisibly. Route any
+        // genuine (non-proxy) click on it through our own panel switch.
+        document.addEventListener("click", e => {
+            if (askProxyClick || !isWatch()) return;
+            if (!e.target.closest('ytd-watch-flexy #actions button[aria-label="Ask"]')) return;
+            if (state.panelOpen !== "ask") openPanel("ask");
+        });
+
+        // The Ask panel's own native Close (×) button sits inside the
+        // panel we repositioned into our dock slot. A genuine click there
+        // flips YouTube's internal state closed but left our dock slot and
+        // body class open, so the dock showed an empty, stuck-open Ask
+        // panel. Route any genuine (non-proxy) click on it through our own
+        // panel close so both sides stay in sync.
+        document.addEventListener("click", e => {
+            if (askCloseProxyClick || state.panelOpen !== "ask") return;
+            if (!e.target.closest('ytd-engagement-panel-section-list-renderer[target-id="PAyouchat"] button[aria-label="Close"]')) return;
+            closePanel();
+        });
+
         window.addEventListener("keydown", onKey, true);
         document.addEventListener("keydown", onKey, true);
         window.addEventListener("yt-navigate-finish", onNav);
@@ -2406,27 +2413,24 @@ body.mindful-read-mode ytd-watch-flexy #related .ytContentMetadataViewModelMetad
             if (sidebar) sidebar.style.display = document.fullscreenElement ? "none" : "";
         });
 
-        // The chat frame and live badge render after navigation finishes, and
-        // nothing else re-runs updateSidebar when prewarm is off, so the chat
-        // button would stay disabled on a live stream. Re-check on DOM changes,
-        // at most once per frame, and only touch the sidebar when the answer flips.
+        // Watching document.body with subtree:true re-runs this callback on
+        // every mutation anywhere on the page — live chat messages, comment
+        // lazy-loading, ticking view counters — just to check the URL. A
+        // route change always swaps ytd-page-manager's direct children
+        // (ytd-browse <-> ytd-watch-flexy etc.), so childList without
+        // subtree on that one element catches every navigation at a
+        // fraction of the cost. yt-navigate-finish below is the primary
+        // signal; this only catches whatever that misses.
         let lastUrl = location.href;
         let lastLive = isLive();
         let liveCheckQueued = false;
         new MutationObserver(() => {
-            if (location.href !== lastUrl) { lastUrl = location.href; onNav(); lastLive = isLive(); return; }
-            if (liveCheckQueued) return;
-            liveCheckQueued = true;
-            requestAnimationFrame(() => {
-                liveCheckQueued = false;
-                const live = isLive();
-                if (live !== lastLive) { lastLive = live; updateSidebar(); }
-            });
-        }).observe(document.body, { childList:true, subtree:true });
+            if (location.href !== lastUrl) { lastUrl = location.href; onNav(); }
+        }).observe(document.querySelector("ytd-page-manager") || document.body, { childList: true });
 
+        watchLiveAttr();
         setTimeout(updateSidebar, 500);
         setTimeout(updateSidebar, 2000);
-        setTimeout(buildChannelBar, 500);
         scheduleWarm();
     }
 
