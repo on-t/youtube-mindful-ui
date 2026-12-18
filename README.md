@@ -10,11 +10,11 @@ A userscript + userstyle combo that replaces YouTube's default UI with a clean, 
 
 **Comments panel.** Comments open in a docked panel next to the video, so the video keeps playing.
 
-![Comments panel docked to the right of the video, with the navigation bar at the bottom](docs/screenshots/comments-panel.png)
+![Comments panel docked to the right of the video, with the navigation bar at the bottom](assets/screenshots/comments-panel.png)
 
 **Details panel.** The title, channel, stats, description and chapters in one calm column.
 
-![Details panel showing the video title, channel, view count and description beside the video](docs/screenshots/details-panel.png)
+![Details panel showing the video title, channel, view count and description beside the video](assets/screenshots/details-panel.png)
 
 ---
 
